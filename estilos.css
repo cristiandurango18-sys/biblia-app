@@ -169,7 +169,18 @@ main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
 @keyframes destello { from { background: var(--amarillo); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .destacado { animation: none; } }
 
-.pasar { display: flex; justify-content: space-between; gap: 8px; margin-top: 28px; flex-wrap: wrap; }
+.pasar {
+  /* Barra fija abajo: siempre a mano, se lea por donde se lea */
+  position: sticky; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px;
+  margin: 28px -16px 0; padding: 10px 16px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  background: var(--fondo); border-top: 1px solid var(--linea);
+}
+.pasar button { font-weight: 600; display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.pasar #btn-siguiente { background: var(--vino); color: #fff; border-color: var(--vino); }
+.pasar button:disabled { opacity: .45; }
+.pasar .pequeno { font-weight: 400; font-size: 14px; }
 .ajustes { margin-top: 28px; border-top: 1px solid var(--linea); padding-top: 14px; }
 .ajustes summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 

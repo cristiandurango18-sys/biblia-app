@@ -138,9 +138,20 @@ function mostrarCapitulo({ enfocar = true, versiculo = null } = {}) {
   $("sel-libro").value = pos.libro;
   rellenarCapitulos();
   $("sel-capitulo").value = pos.capitulo;
-  $("btn-anterior").disabled = pos.libro === 1 && pos.capitulo === 1;
-  $("btn-siguiente").disabled =
-    pos.libro === 66 && pos.capitulo === biblia.libros[65].length;
+  // Botones de capítulo anterior y siguiente, con el nombre del capítulo
+  // ("Juan 4"), para saber a dónde llevan antes de tocarlos
+  for (const [id, paso, texto] of [["btn-anterior", -1, "Anterior"], ["btn-siguiente", 1, "Siguiente"]]) {
+    const destino = capituloVecino(paso);
+    const b = $(id);
+    b.disabled = !destino;
+    b.innerHTML = destino
+      ? `<span class="pequeno">${paso < 0 ? "‹ " : ""}${texto}${paso > 0 ? " ›" : ""}</span>` +
+        `<span>${esc(referencia(destino.libro, destino.capitulo))}</span>`
+      : texto;
+    b.setAttribute("aria-label", destino
+      ? `Capítulo ${texto.toLowerCase()}: ${referenciaHablada(destino.libro, destino.capitulo)}`
+      : `No hay capítulo ${texto.toLowerCase()}`);
+  }
 
   almacen.guardar("posicion", pos);
 
@@ -168,19 +179,26 @@ function irA(libro, capitulo, versiculo = null) {
   mostrarCapitulo({ versiculo });
 }
 
-function pasarCapitulo(paso) {
+// El capítulo de antes (paso -1) o de después (paso 1); null si no hay.
+// Al acabar un libro, pasa al primer capítulo del siguiente.
+function capituloVecino(paso) {
   let { libro, capitulo } = pos;
   capitulo += paso;
   if (capitulo < 1) {
-    if (libro === 1) return;
+    if (libro === 1) return null;
     libro--;
     capitulo = biblia.libros[libro - 1].length;
   } else if (capitulo > biblia.libros[libro - 1].length) {
-    if (libro === 66) return;
+    if (libro === 66) return null;
     libro++;
     capitulo = 1;
   }
-  irA(libro, capitulo);
+  return { libro, capitulo };
+}
+
+function pasarCapitulo(paso) {
+  const destino = capituloVecino(paso);
+  if (destino) irA(destino.libro, destino.capitulo);
 }
 
 // ---------------------------------------------------------------------
