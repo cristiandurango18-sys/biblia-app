@@ -445,7 +445,9 @@ function listaMarcas(filtro) {
     .sort((a, b) => a.l - b.l || a.c - b.c || a.v - b.v);
 }
 
-const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// "un versículo", "una nota", "3 versículos"...
+// (con el número 1 VoiceOver diría "uno versículo", que suena mal)
+const plural = (n, uno, varios) => (n === 1 ? uno : `${n} ${varios}`);
 
 // Un elemento de lista: al tocarlo se va al versículo
 function htmlElemento({ l, c, v, m }, principal) {
@@ -465,7 +467,7 @@ function pintarNotas() {
     lista = lista.sort((a, b) => (b.m.fecha || 0) - (a.m.fecha || 0));
   }
   $("resumen-notas").textContent = lista.length
-    ? plural(lista.length, "nota", "notas") + ". Toca una para ir al versículo."
+    ? plural(lista.length, "una nota", "notas") + ". Toca una para ir al versículo."
     : "Todavía no tienes notas. En Leer, toca un versículo y escribe en el campo Nota.";
   $("lista-notas").innerHTML = lista.map((x) => htmlElemento(x, "Nota: " + x.m.nota)).join("");
 }
@@ -477,12 +479,12 @@ function pintarSubrayados() {
   const elegido = sel.value || "todos";
   const lista = listaMarcas((m) => m.color);
   const porColor = Object.fromEntries(COLORES.map((c) => [c, lista.filter((x) => x.m.color === c)]));
-  sel.innerHTML = [`<option value="todos">Todos los colores (${lista.length})</option>`,
-    ...COLORES.map((c) => `<option value="${c}">${mayus(c)} (${porColor[c].length})</option>`)].join("");
+  sel.innerHTML = [`<option value="todos">Todos los colores: ${plural(lista.length, "un versículo", "versículos")}</option>`,
+    ...COLORES.map((c) => `<option value="${c}">${mayus(c)}: ${plural(porColor[c].length, "un versículo", "versículos")}</option>`)].join("");
   sel.value = elegido;
 
   $("resumen-subrayados").textContent = lista.length
-    ? plural(lista.length, "versículo subrayado", "versículos subrayados") + "."
+    ? plural(lista.length, "un versículo subrayado", "versículos subrayados") + "."
     : "Todavía no has subrayado nada. En Leer, toca un versículo y elige un color.";
 
   const colores = elegido === "todos" ? COLORES : [elegido];
@@ -490,7 +492,7 @@ function pintarSubrayados() {
     .filter((c) => porColor[c].length || elegido !== "todos")
     .map((c) => `<section aria-labelledby="h-${c}">
       <h3 id="h-${c}"><span class="muestra" style="background:var(--${c})" aria-hidden="true"></span>
-        ${mayus(c)}, ${plural(porColor[c].length, "versículo", "versículos")}</h3>
+        ${mayus(c)}, ${plural(porColor[c].length, "un versículo", "versículos")}</h3>
       <ul class="lista-marcas">${porColor[c].map((x) => htmlElemento(x)).join("") ||
         `<li class="ayuda">Ningún versículo en ${c}.</li>`}</ul>
     </section>`).join("");
@@ -506,16 +508,16 @@ function pintarEtiquetasVista() {
   if (etiquetaAbierta && !cuenta[etiquetaAbierta]) etiquetaAbierta = null;
 
   $("resumen-etiquetas").textContent = nombres.length
-    ? (etiquetaAbierta ? "" : plural(nombres.length, "etiqueta", "etiquetas") + ". Toca una para ver sus versículos.")
+    ? (etiquetaAbierta ? "" : plural(nombres.length, "una etiqueta", "etiquetas") + ". Toca una para ver sus versículos.")
     : "Todavía no tienes etiquetas. En Leer, toca un versículo y añade una etiqueta.";
   $("lista-etiquetas").hidden = !!etiquetaAbierta;
   $("lista-etiquetas").innerHTML = nombres.map((t) =>
-    `<li><button type="button" data-etq="${esc(t)}">${esc(t)} <span class="cuenta">${plural(cuenta[t], "versículo", "versículos")}</span></button></li>`).join("");
+    `<li><button type="button" data-etq="${esc(t)}">${esc(t)}<span class="solo-lector">,</span> <span class="cuenta">${plural(cuenta[t], "un versículo", "versículos")}</span></button></li>`).join("");
 
   $("caja-etiqueta").hidden = !etiquetaAbierta;
   if (etiquetaAbierta) {
     const lista = listaMarcas((m) => m.etiquetas?.includes(etiquetaAbierta));
-    $("titulo-etiqueta").textContent = `${etiquetaAbierta}, ${plural(lista.length, "versículo", "versículos")}`;
+    $("titulo-etiqueta").textContent = `${etiquetaAbierta}, ${plural(lista.length, "un versículo", "versículos")}`;
     $("lista-etiqueta").innerHTML = lista.map((x) => htmlElemento(x, x.m.nota ? "Nota: " + x.m.nota : "")).join("");
   }
 }
