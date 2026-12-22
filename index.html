@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Biblia accesible</title>
-<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y marcar versículos, uno a uno o seleccionando varios a la vez, con subrayados de colores, notas y etiquetas. Incluye la Reina-Valera 1909 y secciones propias para repasar las notas, los subrayados agrupados por color y los versículos de cada etiqueta. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
+<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y seleccionar versículos tocándolos, como en YouVersion, y marcarlos con subrayados de colores, notas y etiquetas. Incluye la Reina-Valera 1909 y secciones propias para repasar las notas, los subrayados agrupados por color y los versículos de cada etiqueta. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
 <meta name="theme-color" content="#5c1a24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Biblia">
@@ -15,26 +15,29 @@
 <body>
 <!--
   ESTRUCTURA DE LA PÁGINA
-  VoiceOver se orienta por "regiones" (header, nav, main) y por
-  encabezados (h1, h2, h3). Por eso las usamos bien: así tu amigo
-  puede saltar de una parte a otra con el rotor.
+  VoiceOver se orienta por encabezados (h1, h2, h3): con el rotor se
+  salta de uno a otro. Evitamos regiones y etiquetas de más, porque
+  cada una es algo más que VoiceOver tiene que decir.
 -->
-<a class="saltar" href="#lectura">Saltar al texto</a>
-
 <header class="cabecera">
   <h1>Biblia</h1>
-  <nav aria-label="Secciones">
-    <a href="#leer" id="nav-leer">Leer</a>
-    <a href="#notas" id="nav-notas">Notas</a>
-    <a href="#subrayados" id="nav-subrayados">Subrayados</a>
-    <a href="#etiquetas" id="nav-etiquetas">Etiquetas</a>
-  </nav>
+  <!-- Botones sencillos: VoiceOver solo dice el nombre y, en el
+       que está abierto, "seleccionado". -->
+  <div class="secciones">
+    <button type="button" id="nav-leer" data-vista="leer">Leer</button>
+    <button type="button" id="nav-notas" data-vista="notas">Notas</button>
+    <button type="button" id="nav-subrayados" data-vista="subrayados">Subrayados</button>
+    <button type="button" id="nav-etiquetas" data-vista="etiquetas">Etiquetas</button>
+  </div>
 </header>
 
 <main id="principal">
   <!-- ======== VISTA: LEER ======== -->
-  <section id="vista-leer" class="vista" aria-label="Leer">
-    <form id="form-ir" class="ir" role="search">
+  <section id="vista-leer" class="vista">
+    <!-- Leer con o sin la información de las marcas -->
+    <button type="button" id="btn-detalles" class="btn-detalles"></button>
+
+    <form id="form-ir" class="ir">
       <label for="campo-pasaje">Ir a un pasaje</label>
       <div class="fila">
         <input id="campo-pasaje" type="text" autocomplete="off" autocapitalize="off"
@@ -55,33 +58,31 @@
       </div>
     </div>
 
-    <article id="lectura" class="lectura" tabindex="-1">
+    <div id="lectura" class="lectura">
       <h2 id="titulo-capitulo" tabindex="-1">Cargando la Biblia…</h2>
       <p id="version" class="version"></p>
-      <button type="button" id="btn-seleccionar" class="btn-seleccionar">Seleccionar varios versículos</button>
-      <!-- Solo se ve en modo selección -->
+      <button type="button" id="btn-abrir-rango" class="btn-seleccionar" aria-expanded="false">Seleccionar rango</button>
       <div id="panel-rango" class="panel-rango" hidden>
-        <p class="ayuda" id="ayuda-seleccion">Toca los versículos para marcarlos o desmarcarlos, o elige un rango:</p>
         <div class="rango">
-          <div><label for="sel-desde">Desde el versículo</label><select id="sel-desde"></select></div>
-          <div><label for="sel-hasta">Hasta el versículo</label><select id="sel-hasta"></select></div>
-          <button type="button" id="btn-rango">Seleccionar rango</button>
+          <div><label for="sel-desde">Desde</label><select id="sel-desde"></select></div>
+          <div><label for="sel-hasta">Hasta</label><select id="sel-hasta"></select></div>
+          <button type="button" id="btn-rango">Seleccionar</button>
         </div>
       </div>
       <ol id="versiculos" class="versiculos"></ol>
-    </article>
-
-    <!-- Barra del modo selección (ocupa el sitio de la de capítulos) -->
-    <div id="barra-seleccion" class="pasar barra-seleccion" role="region" aria-label="Selección" hidden>
-      <p id="cuenta-seleccion" class="cuenta-seleccion" aria-live="polite">Ningún versículo seleccionado</p>
-      <button type="button" id="btn-marcar-varios" class="principal" disabled>Subrayar o etiquetar</button>
-      <button type="button" id="btn-cancelar-seleccion">Cancelar</button>
     </div>
 
-    <nav class="pasar" id="barra-capitulos" aria-label="Cambiar de capítulo">
+    <!-- Aparece al seleccionar versículos (ocupa el sitio de la de capítulos) -->
+    <div id="barra-seleccion" class="pasar barra-seleccion" hidden>
+      <p id="cuenta-seleccion" class="cuenta-seleccion"></p>
+      <button type="button" id="btn-marcar-varios" class="principal">Marcar</button>
+      <button type="button" id="btn-cancelar-seleccion">Quitar selección</button>
+    </div>
+
+    <div class="pasar" id="barra-capitulos">
       <button type="button" id="btn-anterior">Capítulo anterior</button>
       <button type="button" id="btn-siguiente">Capítulo siguiente</button>
-    </nav>
+    </div>
 
     <details class="ajustes">
       <summary>Ajustes</summary>
@@ -92,7 +93,7 @@
       </div>
 
       <h3>Cómo marcar</h3>
-      <p class="ayuda">Toca dos veces un versículo para subrayarlo, escribir una nota o ponerle etiquetas. Para marcar varios a la vez, usa "Seleccionar varios versículos", debajo del título del capítulo, o escribe un rango como "Juan 3:16-18".</p>
+      <p class="ayuda">Toca dos veces un versículo para seleccionarlo. Puedes seleccionar varios. Después toca "Marcar", abajo, para subrayar, poner etiquetas o, si es uno solo, escribir una nota. También puedes usar "Seleccionar rango" o escribir un rango como "Juan 3:16-18".</p>
 
       <h3>Versículos marcados</h3>
       <fieldset>

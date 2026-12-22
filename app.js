@@ -94,7 +94,7 @@ function rellenarCapitulos() {
   const total = biblia.libros[pos.libro - 1].length;
   const opciones = [];
   for (let c = 1; c <= total; c++) {
-    opciones.push(`<option value="${c}">${c} de ${total}</option>`);
+    opciones.push(`<option value="${c}">${c}</option>`);
   }
   $("sel-capitulo").innerHTML = opciones.join("");
 }
@@ -103,10 +103,9 @@ function rellenarCapitulos() {
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
-// Lo que VoiceOver dice después del versículo si tiene marcas
 // "amor, fe y gracia"
 function enumerar(lista) {
-  return lista.length < 2 ? lista.join("") : lista.slice(0, -1).join(", ") + " y " + lista.at(-1);
+  return lista.length < 2 ? lista.join("") : lista.slice(0, -1).join(", ") + " y " + lista[lista.length - 1];
 }
 
 // Lo que VoiceOver dice de un versículo marcado:
@@ -124,28 +123,26 @@ function describirMarca(m) {
 
 function htmlVersiculo(v, texto) {
   const m = marcas[claveVersiculo(pos.libro, pos.capitulo, v)];
-  const desc = describirMarca(m);
+  // Con "Leer marcas: no" el versículo se lee y se ve limpio
+  const detalles = ajustes.detalles !== false;
+  const desc = detalles ? describirMarca(m) : "";
   const visibles = [];
-  if (m?.nota) visibles.push("nota");
-  if (m?.etiquetas?.length) visibles.push(m.etiquetas.join(", "));
+  if (detalles && m?.nota) visibles.push("nota");
+  if (detalles && m?.etiquetas?.length) visibles.push(m.etiquetas.join(", "));
   // Según los ajustes, el aviso va antes o después del texto
   const aviso = desc ? `<span class="solo-lector">${esc(desc)} </span>` : "";
   const alPrincipio = ajustes.avisoPosicion !== "final";
-  // Normalmente el versículo es texto (VoiceOver no repite "botón" en
-  // cada uno); tocarlo dos veces abre sus opciones igualmente.
-  // En modo selección sí es un botón que se activa/desactiva (aria-pressed).
-  const elegido = modoSeleccion && seleccion.has(v);
-  const clases = [m?.color ? "c-" + m.color : "", elegido ? "elegido" : ""].join(" ").trim();
-  const etiqueta = modoSeleccion
-    ? `button type="button" aria-pressed="${elegido}"`
-    : `div tabindex="0"`;
+  const elegido = seleccion.has(v);
+  const clases = [detalles && m?.color ? "c-" + m.color : "", elegido ? "elegido" : ""].join(" ").trim();
+  // El versículo es texto, no un botón: así VoiceOver no repite "botón"
+  // en cada uno. Tocarlo dos veces lo selecciona igualmente.
   return `<li class="${clases}">
-    <${etiqueta} class="vers" data-v="${v}" id="v-${v}"${desc ? ' data-marcado=""' : ""}>
-      ${alPrincipio ? aviso : ""}<span class="num">${v}</span>
+    <div tabindex="0" class="vers" data-v="${v}" id="v-${v}"${desc ? ' data-marcado=""' : ""}>
+      <span class="solo-lector sel-aviso">${elegido ? "Seleccionado. " : ""}</span>${alPrincipio ? aviso : ""}<span class="num">${v}</span>
       <span class="txt">${esc(texto)}</span>${
         visibles.length ? `<span class="marca-nota" aria-hidden="true">· ${esc(visibles.join(" · "))}</span>` : ""
       }${alPrincipio ? "" : " " + aviso}
-    </${modoSeleccion ? "button" : "div"}>
+    </div>
   </li>`;
 }
 
@@ -167,7 +164,7 @@ addEventListener("keydown", prepararAudio, true);
 
 let ultimoDing = 0;
 function ding() {
-  if (!ajustes.sonido || !audio) return;
+  if (!ajustes.sonido || ajustes.detalles === false || !audio) return;
   const ahora = Date.now();
   if (ahora - ultimoDing < 250) return;   // que no suene en ráfaga
   ultimoDing = ahora;
@@ -206,6 +203,7 @@ function mostrarCapitulo({ enfocar = true, versiculo = null } = {}) {
   $("sel-libro").value = pos.libro;
   rellenarCapitulos();
   $("sel-capitulo").value = pos.capitulo;
+  rellenarRango();
   // Botones de capítulo anterior y siguiente, con el nombre del capítulo
   // ("Juan 4"), para saber a dónde llevan antes de tocarlos
   for (const [id, paso, texto] of [["btn-anterior", -1, "Anterior"], ["btn-siguiente", 1, "Siguiente"]]) {
@@ -243,7 +241,8 @@ function irA(libro, capitulo, versiculo = null) {
   const nVers = biblia.libros[libro - 1][capitulo - 1].length;
   if (versiculo) versiculo = Math.min(Math.max(1, versiculo), nVers);
   pos = { libro, capitulo };
-  salirSeleccion();
+  seleccion = new Set();
+  actualizarBarra();
   if (vistaActual !== "leer") mostrarVista("leer", false);
   mostrarCapitulo({ versiculo });
 }
@@ -287,7 +286,7 @@ $("form-ir").addEventListener("submit", (e) => {
   if (p.hasta && p.hasta > p.versiculo) {
     // "Juan 3:16-18": vamos al 16 y dejamos seleccionados del 16 al 18
     const nVers = biblia.libros[pos.libro - 1][pos.capitulo - 1].length;
-    entrarSeleccion(p.versiculo, Math.min(p.hasta, nVers));
+    seleccionarRango(p.versiculo, Math.min(p.hasta, nVers));
     $("v-" + p.versiculo)?.focus();
     avisar(`${p.versiculo} al ${Math.min(p.hasta, nVers)} seleccionados`);
   }
@@ -339,8 +338,7 @@ let botonOrigen = null;    // para devolver el foco al cerrar
 $("versiculos").addEventListener("click", (e) => {
   const b = e.target.closest("[data-v]");
   if (!b) return;
-  if (modoSeleccion) alternarVersiculo(b);
-  else abrirVersiculo(pos.libro, pos.capitulo, +b.dataset.v, b);
+  alternarVersiculo(b);
 });
 
 $("versiculos").addEventListener("keydown", (e) => {
@@ -494,102 +492,103 @@ function despuesDeCerrar() {
 }
 
 // ---------------------------------------------------------------------
-// SELECCIONAR VARIOS VERSÍCULOS
-// En modo selección, cada versículo es un botón que se activa o
-// desactiva (VoiceOver dice "seleccionado"). Luego se subrayan o se
-// etiquetan todos a la vez.
+// SELECCIONAR VERSÍCULOS (como en YouVersion)
+// Tocar un versículo lo selecciona o lo deselecciona. Con alguno
+// seleccionado aparece abajo la barra con "Marcar".
+// VoiceOver solo añade "Seleccionado" a los que lo están.
 // ---------------------------------------------------------------------
-let modoSeleccion = false;
 let seleccion = new Set();   // números de versículo seleccionados
 
-function entrarSeleccion(desde = null, hasta = null) {
-  modoSeleccion = true;
+function textoCuenta() {
+  const n = seleccion.size;
+  return n === 1 ? "Un versículo seleccionado" : `${n} versículos seleccionados`;
+}
+
+function actualizarBarra() {
+  const hay = seleccion.size > 0;
+  $("barra-seleccion").hidden = !hay;
+  $("barra-capitulos").hidden = hay;
+  $("cuenta-seleccion").textContent = hay ? textoCuenta() : "";
+}
+
+// Pinta un versículo como seleccionado o no, sin repintar el capítulo
+// (así VoiceOver no pierde el sitio)
+function pintarSeleccionado(v) {
+  const el = $("v-" + v);
+  if (!el) return;
+  const activo = seleccion.has(v);
+  el.closest("li").classList.toggle("elegido", activo);
+  el.querySelector(".sel-aviso").textContent = activo ? "Seleccionado. " : "";
+}
+
+function alternarVersiculo(el) {
+  const v = +el.dataset.v;
+  if (seleccion.has(v)) seleccion.delete(v); else seleccion.add(v);
+  pintarSeleccionado(v);
+  actualizarBarra();
+  avisar(seleccion.has(v) ? "Seleccionado" : "No seleccionado");
+}
+
+function seleccionarRango(a, b) {
+  if (a > b) [a, b] = [b, a];
+  for (let v = a; v <= b; v++) { seleccion.add(v); pintarSeleccionado(v); }
+  actualizarBarra();
+}
+
+function limpiarSeleccion() {
+  const antes = [...seleccion];
   seleccion = new Set();
-  if (desde) for (let v = desde; v <= (hasta || desde); v++) seleccion.add(v);
+  antes.forEach(pintarSeleccionado);
+  actualizarBarra();
+}
+
+$("btn-cancelar-seleccion").addEventListener("click", () => {
+  const primero = Math.min(...seleccion);
+  limpiarSeleccion();
+  $("v-" + primero)?.focus();
+  avisar("Selección quitada");
+});
+
+// --- Rango ---
+function rellenarRango() {
   const nVers = biblia.libros[pos.libro - 1][pos.capitulo - 1].length;
   const opciones = Array.from({ length: nVers }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
   $("sel-desde").innerHTML = opciones;
   $("sel-hasta").innerHTML = opciones;
-  $("sel-desde").value = desde || 1;
-  $("sel-hasta").value = hasta || desde || nVers;
-  pintarModoSeleccion();
-  mostrarCapitulo({ enfocar: false });
-  actualizarCuenta(false);
+  $("sel-desde").value = 1;
+  $("sel-hasta").value = nVers;
 }
 
-function salirSeleccion() {
-  if (!modoSeleccion) return;
-  modoSeleccion = false;
-  seleccion = new Set();
-  pintarModoSeleccion();
-}
-
-function pintarModoSeleccion() {
-  $("panel-rango").hidden = !modoSeleccion;
-  $("barra-seleccion").hidden = !modoSeleccion;
-  $("barra-capitulos").hidden = modoSeleccion;
-  $("btn-seleccionar").textContent = modoSeleccion ? "Terminar selección" : "Seleccionar varios versículos";
-  $("btn-seleccionar").setAttribute("aria-expanded", modoSeleccion);
-}
-
-function textoCuenta() {
-  const n = seleccion.size;
-  return n === 0 ? "Ningún versículo seleccionado"
-    : n === 1 ? "Un versículo seleccionado"
-    : `${n} versículos seleccionados`;
-}
-
-function actualizarCuenta(hablar = true) {
-  $("cuenta-seleccion").textContent = textoCuenta();
-  $("btn-marcar-varios").disabled = seleccion.size === 0;
-  if (hablar) avisar(textoCuenta());
-}
-
-$("btn-seleccionar").addEventListener("click", () => {
-  if (modoSeleccion) {
-    salirSeleccion();
-    mostrarCapitulo({ enfocar: false });
-    $("btn-seleccionar").focus();
-  } else {
-    entrarSeleccion();
-    avisar("Modo selección");
-  }
-});
-
-$("btn-cancelar-seleccion").addEventListener("click", () => {
-  salirSeleccion();
-  mostrarCapitulo({ enfocar: false });
-  $("btn-seleccionar").focus();
+$("btn-abrir-rango").addEventListener("click", () => {
+  const abrir = $("panel-rango").hidden;
+  $("panel-rango").hidden = !abrir;
+  $("btn-abrir-rango").setAttribute("aria-expanded", abrir);
+  if (abrir) $("sel-desde").focus();
 });
 
 $("btn-rango").addEventListener("click", () => {
-  let a = +$("sel-desde").value, b = +$("sel-hasta").value;
-  if (a > b) [a, b] = [b, a];
-  for (let v = a; v <= b; v++) seleccion.add(v);
-  mostrarCapitulo({ enfocar: false });
-  actualizarCuenta(false);
-  avisar(`${a} al ${b} seleccionados`);
+  const a = +$("sel-desde").value, b = +$("sel-hasta").value;
+  seleccionarRango(a, b);
+  $("panel-rango").hidden = true;
+  $("btn-abrir-rango").setAttribute("aria-expanded", "false");
+  $("v-" + Math.min(a, b))?.focus();
+  avisar(`${Math.min(a, b)} al ${Math.max(a, b)} seleccionados`);
 });
 
-// Activar o desactivar un versículo sin repintar todo (así VoiceOver no pierde el sitio)
-function alternarVersiculo(boton) {
-  const v = +boton.dataset.v;
-  if (seleccion.has(v)) seleccion.delete(v); else seleccion.add(v);
-  const activo = seleccion.has(v);
-  boton.setAttribute("aria-pressed", activo);
-  boton.closest("li").classList.toggle("elegido", activo);
-  actualizarCuenta(false);
-  $("cuenta-seleccion").textContent = textoCuenta();
-}
-
-// --- Ventana para marcar los seleccionados ---
+// --- "Marcar": un versículo abre su ventana (con nota); varios, la de varios ---
 const dialogoVarios = $("dialogo-varios");
 let etiquetasNuevas = [];
 
 $("btn-marcar-varios").addEventListener("click", () => {
   const lista = [...seleccion].sort((a, b) => a - b);
+  if (lista.length === 1) {
+    const v = lista[0];
+    limpiarSeleccion();
+    abrirVersiculo(pos.libro, pos.capitulo, v, $("v-" + v));
+    return;
+  }
   etiquetasNuevas = [];
-  $("dv-titulo").textContent = lista.length === 1 ? "Marcar un versículo" : `Marcar ${lista.length} versículos`;
+  $("dv-titulo").textContent = `Marcar ${lista.length} versículos`;
   $("dv-refs").textContent = `${nombreLibro(pos.libro)} ${pos.capitulo}: ${resumirVersiculos(lista)}`;
   $("dv-colores").innerHTML = [["", "No cambiar"], ["quitar", "Quitar subrayado"], ...COLORES.map((c) => [c, mayus(c)])]
     .map(([c, t]) => `<label><input type="radio" name="dv-color" value="${c}" ${c === "" ? "checked" : ""}>
@@ -617,12 +616,12 @@ function resumirVersiculos(lista) {
 function pintarEtiquetasVarios() {
   $("dv-etiquetas").innerHTML = etiquetasNuevas.length
     ? etiquetasNuevas.map((t) =>
-        `<li><button type="button" data-quitar="${esc(t)}" aria-label="Quitar etiqueta ${esc(t)}">${esc(t)} ✕</button></li>`).join("")
+        `<li><button type="button" data-quitar="${esc(t)}" aria-label="Quitar ${esc(t)}">${esc(t)} ✕</button></li>`).join("")
     : `<li class="ayuda">Ninguna etiqueta nueva.</li>`;
   const sugeridas = nombresEtiquetas().filter((t) => !etiquetasNuevas.includes(t));
   $("dv-sugeridas-caja").hidden = !sugeridas.length;
   $("dv-sugeridas").innerHTML = sugeridas.map((t) =>
-    `<li><button type="button" data-poner="${esc(t)}" aria-label="Añadir etiqueta ${esc(t)}">+ ${esc(t)}</button></li>`).join("");
+    `<li><button type="button" data-poner="${esc(t)}" aria-label="Añadir ${esc(t)}">+ ${esc(t)}</button></li>`).join("");
 }
 
 function anadirEtiquetaVarios(t) {
@@ -667,7 +666,7 @@ $("dv-cancelar").addEventListener("click", () => {
 $("dv-aplicar").addEventListener("click", () => {
   const color = dialogoVarios.querySelector("input[name=dv-color]:checked")?.value || "";
   if (!color && !etiquetasNuevas.length) {
-    avisar("No has elegido ningún color ni etiqueta");
+    avisar("Elige un color o una etiqueta");
     return;
   }
   const lista = [...seleccion];
@@ -683,18 +682,31 @@ $("dv-aplicar").addEventListener("click", () => {
   guardarMarcas();
   cerrarVarios();
 
-  const n = lista.length === 1 ? "un versículo" : `${lista.length} versículos`;
   const hecho = [];
   if (color === "quitar") hecho.push("subrayado quitado");
   else if (color) hecho.push(`subrayados en ${color}`);
   if (etiquetasNuevas.length) hecho.push(`con ${etiquetasNuevas.length === 1 ? "etiqueta" : "etiquetas"} ${enumerar(etiquetasNuevas)}`);
 
   const primero = Math.min(...lista);
-  salirSeleccion();
+  seleccion = new Set();
+  actualizarBarra();
   mostrarCapitulo({ enfocar: false });
   $("v-" + primero)?.focus();
-  avisar(`${mayus(n)}: ${hecho.join(", ")}`);
+  avisar(`${lista.length} versículos ${hecho.join(", ")}`);
 });
+
+// --- Leer con o sin la información de las marcas ---
+function pintarBotonDetalles() {
+  const si = ajustes.detalles !== false;
+  $("btn-detalles").textContent = si ? "Leer marcas: sí" : "Leer marcas: no";
+}
+$("btn-detalles").addEventListener("click", () => {
+  ajustes.detalles = ajustes.detalles === false;
+  almacen.guardar("ajustes", ajustes);
+  pintarBotonDetalles();
+  if (biblia) mostrarCapitulo({ enfocar: false });
+});
+pintarBotonDetalles();
 
 // ---------------------------------------------------------------------
 // 6. LAS SECCIONES: NOTAS, SUBRAYADOS Y ETIQUETAS
@@ -708,9 +720,10 @@ function mostrarVista(cual, enfocar = true) {
   vistaActual = cual;
   for (const v of VISTAS) {
     $("vista-" + v).hidden = v !== cual;
-    const enlace = $("nav-" + v);
-    if (v === cual) enlace.setAttribute("aria-current", "page");
-    else enlace.removeAttribute("aria-current");
+    // El botón de la sección abierta dice "seleccionado"
+    const b = $("nav-" + v);
+    b.classList.toggle("actual", v === cual);
+    b.setAttribute("aria-label", v === cual ? `${b.textContent}, seleccionado` : b.textContent);
   }
   if (location.hash.slice(1) !== cual && !(cual === "leer" && !location.hash)) {
     history.replaceState(null, "", "#" + cual);
@@ -727,6 +740,13 @@ function vistaDesdeDireccion() {
   mostrarVista(VISTAS.includes(h) ? h : "leer");
 }
 addEventListener("hashchange", vistaDesdeDireccion);
+for (const b of document.querySelectorAll(".secciones button")) {
+  b.addEventListener("click", () => {
+    const v = b.dataset.vista;
+    if (location.hash.slice(1) === v || (v === "leer" && !location.hash)) mostrarVista(v);
+    else location.hash = v;
+  });
+}
 
 function pintarVista(cual) {
   if (!biblia) return;
