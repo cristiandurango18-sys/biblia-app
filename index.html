@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="estilos.css?v=8">
 </head>
 <body>
 <!--
@@ -21,15 +21,6 @@
 -->
 <header class="cabecera">
   <h1>Biblia</h1>
-  <!-- Botones sencillos: VoiceOver solo dice el nombre y, en el
-       que está abierto, "seleccionado". -->
-  <div class="secciones">
-    <button type="button" id="nav-leer" data-vista="leer">Leer</button>
-    <button type="button" id="nav-notas" data-vista="notas">Notas</button>
-    <button type="button" id="nav-subrayados" data-vista="subrayados">Subrayados</button>
-    <button type="button" id="nav-etiquetas" data-vista="etiquetas">Etiquetas</button>
-    <button type="button" id="nav-diccionario" data-vista="diccionario">Strong</button>
-  </div>
 </header>
 
 <main id="principal">
@@ -89,8 +80,11 @@
       <button type="button" id="btn-siguiente">Capítulo siguiente</button>
     </div>
 
-    <details class="ajustes">
-      <summary>Ajustes</summary>
+  </section>
+
+  <!-- ======== VISTA: AJUSTES ======== -->
+  <section id="vista-ajustes" class="vista ajustes" aria-labelledby="titulo-ajustes" hidden>
+    <h2 id="titulo-ajustes" tabindex="-1">Ajustes</h2>
       <h3>Tamaño de letra</h3>
       <div class="fila">
         <button type="button" id="btn-menos">Letra más pequeña</button>
@@ -115,7 +109,6 @@
         <label class="opcion"><input type="radio" name="aviso" id="aviso-final"> Después del texto del versículo</label>
       </fieldset>
       <label class="opcion"><input type="checkbox" id="aviso-sonido"> Sonar un aviso al pasar por un versículo marcado</label>
-    </details>
   </section>
 
   <!-- ======== VISTA: NOTAS ======== -->
@@ -189,6 +182,17 @@
   </section>
 </main>
 
+<!-- Pestañas fijas abajo. Botones sencillos: VoiceOver solo dice el
+     nombre y, en la pestaña abierta, "seleccionado". -->
+<div class="secciones" id="pestanas">
+  <button type="button" id="nav-leer" data-vista="leer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg><span>Leer</span></button>
+  <button type="button" id="nav-notas" data-vista="notas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/></svg><span>Notas</span></button>
+  <button type="button" id="nav-subrayados" data-vista="subrayados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M14.5 4.5l5 5L11 18H6v-5z"/></svg><span>Subrayados</span></button>
+  <button type="button" id="nav-etiquetas" data-vista="etiquetas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span>Etiquetas</span></button>
+  <button type="button" id="nav-diccionario" data-vista="diccionario"><svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="18" text-anchor="middle" font-size="21" font-family="Georgia, serif" stroke="none" fill="currentColor">α</text></svg><span>Strong</span></button>
+  <button type="button" id="nav-ajustes" data-vista="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Ajustes</span></button>
+</div>
+
 <!-- ======== VENTANA DE UN VERSÍCULO ======== -->
 <!-- <dialog> es la ventana nativa del navegador: VoiceOver sabe que es
      una ventana, mantiene el foco dentro y se cierra con Escape. -->
@@ -196,6 +200,12 @@
   <form id="form-versiculo" method="dialog">
     <h2 id="dlg-titulo" tabindex="-1"></h2>
     <p id="dlg-texto" class="dlg-texto"></p>
+    <!-- Solo con Biblias que traen números Strong -->
+    <details id="dlg-strong" class="dlg-strong" hidden>
+      <summary>Palabras originales (Strong)</summary>
+      <ul id="dlg-palabras" class="palabras"></ul>
+    </details>
+    <p id="dlg-strong-aviso" class="ayuda aviso-strong" hidden></p>
 
     <fieldset>
       <legend>Subrayado</legend>
@@ -219,11 +229,6 @@
       </div>
     </fieldset>
 
-    <!-- Solo con Biblias que traen números Strong -->
-    <details id="dlg-strong" class="dlg-strong" hidden>
-      <summary>Palabras originales (Strong)</summary>
-      <ul id="dlg-palabras" class="palabras"></ul>
-    </details>
 
     <p class="ayuda">Los cambios se guardan solos.</p>
     <div class="fila acciones">
@@ -266,8 +271,8 @@
      ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
-<script src="libros.js"></script>
-<script src="modulos.js"></script>
-<script src="app.js"></script>
+<script src="libros.js?v=8"></script>
+<script src="modulos.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

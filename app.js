@@ -414,7 +414,20 @@ function pintarPalabrasStrong(libro, capitulo, versiculo) {
   const palabras = biblia.strong?.[libro - 1]?.[capitulo - 1]?.[versiculo - 1];
   $("dlg-strong").hidden = !palabras?.length;
   $("dlg-strong").open = false;
-  if (!palabras?.length) return;
+  // Si esta versión no tiene números Strong, decimos cómo conseguirlos
+  const aviso = $("dlg-strong-aviso");
+  aviso.hidden = true;
+  if (!palabras?.length) {
+    const conStrong = Modulos.lista().find((v) => v.strong);
+    if (/strong/i.test(biblia.nombre) && !biblia.strong) {
+      aviso.textContent = "Esta versión se añadió con una versión anterior de la app. Para ver las palabras originales, vuelve a añadir su archivo en Ajustes.";
+      aviso.hidden = false;
+    } else if (conStrong) {
+      aviso.textContent = `Las palabras originales (Strong) están en la versión ${conStrong.nombre}. Cámbiala en "Versión" para verlas.`;
+      aviso.hidden = false;
+    }
+    return;
+  }
   $("dlg-palabras").innerHTML = palabras.flatMap(([frase, nums]) => nums.map((n) =>
     `<li><button type="button" data-strong="${esc(n)}" aria-label="${esc(frase)}, ${esc(numeroHablado(n))}">
       <span class="frase">${esc(frase)}</span> <span class="num-strong">${esc(n)}</span></button></li>`)).join("");
@@ -755,7 +768,7 @@ pintarBotonDetalles();
 // Cada sección tiene su dirección (#notas, #subrayados, #etiquetas),
 // así funcionan también los botones de atrás y adelante.
 // ---------------------------------------------------------------------
-const VISTAS = ["leer", "notas", "subrayados", "etiquetas", "diccionario"];
+const VISTAS = ["leer", "notas", "subrayados", "etiquetas", "diccionario", "ajustes"];
 let vistaActual = "leer";
 
 function mostrarVista(cual, enfocar = true) {
@@ -765,7 +778,8 @@ function mostrarVista(cual, enfocar = true) {
     // El botón de la sección abierta dice "seleccionado"
     const b = $("nav-" + v);
     b.classList.toggle("actual", v === cual);
-    b.setAttribute("aria-label", v === cual ? `${b.textContent}, seleccionado` : b.textContent);
+    const nombre = b.querySelector("span")?.textContent.trim() || b.textContent.trim();
+    b.setAttribute("aria-label", v === cual ? `${nombre}, seleccionado` : nombre);
   }
   if (location.hash.slice(1) !== cual && !(cual === "leer" && !location.hash)) {
     history.replaceState(null, "", "#" + cual);

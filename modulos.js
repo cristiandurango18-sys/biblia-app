@@ -171,7 +171,7 @@ const Modulos = (() => {
       if (conStrong > res.values.length / 2) version.strong = strong;
       alProgresar("Guardando en el dispositivo…");
       await guardar(version);
-      guardarLista([...lista().filter((x) => x.id !== id), { id, nombre, abrev }]);
+      guardarLista([...lista().filter((x) => x.id !== id), { id, nombre, abrev, strong: !!version.strong }]);
       // Pedir al navegador que no borre estos datos para ahorrar espacio
       try { await navigator.storage?.persist?.(); } catch {}
       return version;

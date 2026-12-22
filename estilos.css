@@ -108,22 +108,31 @@ label, legend { display: block; font-weight: 600; margin: 0 0 6px; }
 .cabecera {
   background: var(--vino); color: #fff;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 14px max(16px, 5vw);
+  padding: 10px max(16px, 5vw);
   padding-top: max(14px, env(safe-area-inset-top));
 }
 .cabecera h1 {
-  font: 600 32px/1.05 Literata, Georgia, serif; margin: 0; letter-spacing: -0.01em;
+  font: 600 26px/1.05 Literata, Georgia, serif; margin: 0; letter-spacing: -0.01em;
 }
+:root { --alto-pestanas: calc(62px + env(safe-area-inset-bottom)); }
+body { padding-bottom: var(--alto-pestanas); }
+/* Pestañas fijas abajo, como en las apps del iPhone */
 .secciones {
-  display: grid; gap: 6px; width: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);
+  background: var(--vino); border-top: 1px solid rgba(255,255,255,.15);
+  padding: 4px max(4px, env(safe-area-inset-left)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-right));
 }
 .secciones button {
-  display: flex; align-items: center; justify-content: center;
-  min-height: 44px; padding: 8px 12px; border-radius: 10px; text-decoration: none;
-  color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.35); font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 56px; padding: 4px 0; border: 0; border-radius: 10px; background: transparent;
+  color: rgba(255,255,255,.72); font: 600 13px/1.1 Inter, system-ui, sans-serif; letter-spacing: -0.02em;
 }
-.secciones button.actual { background: #fff; color: var(--vino); border-color: #fff; }
+.secciones button span { white-space: nowrap; }
+.secciones svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.secciones button.actual { color: #fff; background: rgba(255,255,255,.16); }
+@media (max-width: 400px) { .secciones button { font-size: 12px; letter-spacing: -0.03em; } }
+@media (max-width: 360px) { .secciones button { font-size: 10.5px; } }
 
 main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
 
@@ -172,7 +181,7 @@ main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
 
 .pasar {
   /* Barra fija abajo: siempre a mano, se lea por donde se lea */
-  position: sticky; bottom: 0; z-index: 5;
+  position: sticky; bottom: var(--alto-pestanas); z-index: 5;
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px;
   margin: 28px -16px 0; padding: 10px 16px;
   padding-bottom: max(10px, env(safe-area-inset-bottom));
@@ -182,11 +191,9 @@ main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
 .pasar #btn-siguiente { background: var(--vino); color: #fff; border-color: var(--vino); }
 .pasar button:disabled { opacity: .45; }
 .pasar .pequeno { font-weight: 400; font-size: 14px; }
-.ajustes { margin-top: 28px; border-top: 1px solid var(--linea); padding-top: 14px; }
-.ajustes summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 
 /* ---------- Mis marcas ---------- */
-#vista-notas h2, #vista-subrayados h2, #vista-etiquetas h2, #vista-diccionario h2 { font: 600 clamp(32px, 6vw, 46px)/1.05 Literata, Georgia, serif; margin: 8px 0 18px; }
+#vista-notas h2, #vista-subrayados h2, #vista-etiquetas h2, #vista-diccionario h2, #vista-ajustes h2 { font: 600 clamp(32px, 6vw, 46px)/1.05 Literata, Georgia, serif; margin: 8px 0 18px; }
 .filtro { max-width: 360px; }
 .lista-marcas { list-style: none; padding: 0; margin: 16px 0 0; }
 .lista-marcas li { border-top: 1px solid var(--linea); }
@@ -243,7 +250,7 @@ textarea { margin-bottom: 16px; resize: vertical; }
 .lista-etiquetas .cuenta { font-weight: 400; color: var(--suave); }
 #btn-todas-etiquetas { margin: 8px 0 4px; }
 
-.ajustes h3 { font-size: 17px; margin: 18px 0 8px; }
+.ajustes h3 { font-size: 19px; margin: 26px 0 8px; }
 .ajustes fieldset { margin: 0 0 8px; }
 .ajustes legend { font-weight: 400; color: var(--suave); }
 .opcion { display: flex; align-items: center; gap: 10px; font-weight: 400; min-height: 44px; margin: 0; }
@@ -291,3 +298,5 @@ textarea { margin-bottom: 16px; resize: vertical; }
 .palabras button { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; text-align: start; }
 .palabras .frase { font-family: Literata, Georgia, serif; }
 .palabras .num-strong { font-size: 13px; color: var(--suave); font-weight: 600; }
+
+.aviso-strong { margin: 0 0 16px; padding: 10px 12px; background: var(--panel); border-radius: 10px; color: var(--tinta); }
