@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Biblia accesible</title>
-<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y seleccionar versículos tocándolos, como en YouVersion, y marcarlos con subrayados de colores, notas y etiquetas. Incluye la Reina-Valera 1909 y secciones propias para repasar las notas, los subrayados agrupados por color y los versículos de cada etiqueta, y un diccionario Strong para buscar palabras hebreas y griegas por número o por palabra. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
+<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y seleccionar versículos tocándolos, como en YouVersion, y marcarlos con subrayados de colores, notas y etiquetas. Incluye la Reina-Valera 1909 y secciones propias para repasar las notas, los subrayados agrupados por color y los versículos de cada etiqueta, y un diccionario Strong para buscar palabras hebreas y griegas por número o por palabra, o desde las palabras de un versículo en Biblias con números Strong. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
 <meta name="theme-color" content="#5c1a24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Biblia">
@@ -80,7 +80,7 @@
     <!-- Aparece al seleccionar versículos (ocupa el sitio de la de capítulos) -->
     <div id="barra-seleccion" class="pasar barra-seleccion" hidden>
       <p id="cuenta-seleccion" class="cuenta-seleccion"></p>
-      <button type="button" id="btn-marcar-varios" class="principal">Marcar</button>
+      <button type="button" id="btn-marcar-varios" class="principal">Opciones</button>
       <button type="button" id="btn-cancelar-seleccion">Quitar selección</button>
     </div>
 
@@ -106,7 +106,7 @@
       <p id="estado-importar" class="ayuda" aria-live="polite"></p>
 
       <h3>Cómo marcar</h3>
-      <p class="ayuda">Toca dos veces un versículo para seleccionarlo. Puedes seleccionar varios. Después toca "Marcar", abajo, para subrayar, poner etiquetas o, si es uno solo, escribir una nota. También puedes usar "Seleccionar rango" o escribir un rango como "Juan 3:16-18".</p>
+      <p class="ayuda">Toca dos veces un versículo para seleccionarlo. Puedes seleccionar varios. Después toca "Opciones", abajo, para subrayar o poner etiquetas; si es uno solo, también para escribir una nota y ver sus palabras originales (Strong). También puedes usar "Seleccionar rango" o escribir un rango como "Juan 3:16-18".</p>
 
       <h3>Versículos marcados</h3>
       <fieldset>
@@ -177,7 +177,10 @@
       <p id="dic-resumen" class="ayuda" tabindex="-1"></p>
       <ul id="dic-resultados" class="lista-marcas"></ul>
       <div id="dic-entrada" class="dic-entrada" hidden>
-        <button type="button" id="btn-dic-volver" hidden>Volver</button>
+        <div class="fila">
+          <button type="button" id="btn-dic-versiculo" hidden></button>
+          <button type="button" id="btn-dic-volver" hidden>Volver</button>
+        </div>
         <h3 id="dic-titulo" tabindex="-1"></h3>
         <p id="dic-original" class="dic-original"></p>
         <div id="dic-cuerpo" class="dic-cuerpo"></div>
@@ -215,6 +218,12 @@
         <ul id="dlg-sugeridas" class="etiquetas" aria-labelledby="dlg-sugeridas-titulo"></ul>
       </div>
     </fieldset>
+
+    <!-- Solo con Biblias que traen números Strong -->
+    <details id="dlg-strong" class="dlg-strong" hidden>
+      <summary>Palabras originales (Strong)</summary>
+      <ul id="dlg-palabras" class="palabras"></ul>
+    </details>
 
     <p class="ayuda">Los cambios se guardan solos.</p>
     <div class="fila acciones">

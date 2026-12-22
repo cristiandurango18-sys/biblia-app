@@ -402,10 +402,41 @@ function abrirVersiculo(libro, capitulo, versiculo, origen) {
   $("dlg-nota").value = m.nota || "";
   $("dlg-nueva").value = "";
   pintarEtiquetas();
+  pintarPalabrasStrong(libro, capitulo, versiculo);
   if (dialogo.showModal) dialogo.showModal(); else dialogo.setAttribute("open", "");
   dialogo.scrollTop = 0;
   $("dlg-titulo").focus();
 }
+
+// Palabras del versículo con su número Strong: cada una es un botón
+// que lleva a su definición en el diccionario
+function pintarPalabrasStrong(libro, capitulo, versiculo) {
+  const palabras = biblia.strong?.[libro - 1]?.[capitulo - 1]?.[versiculo - 1];
+  $("dlg-strong").hidden = !palabras?.length;
+  $("dlg-strong").open = false;
+  if (!palabras?.length) return;
+  $("dlg-palabras").innerHTML = palabras.flatMap(([frase, nums]) => nums.map((n) =>
+    `<li><button type="button" data-strong="${esc(n)}" aria-label="${esc(frase)}, ${esc(numeroHablado(n))}">
+      <span class="frase">${esc(frase)}</span> <span class="num-strong">${esc(n)}</span></button></li>`)).join("");
+}
+
+let origenStrong = null;   // el versículo desde el que se fue al diccionario
+
+$("dlg-palabras").addEventListener("click", async (e) => {
+  const clave = e.target.closest("[data-strong]")?.dataset.strong;
+  if (!clave) return;
+  const desde = { ...abierto };
+  cerrarVersiculo();
+  origenStrong = desde;
+  mostrarVista("diccionario", false);
+  await pintarDiccionario();
+  if (!diccionario) { $("titulo-diccionario").focus(); return; }
+  historialDic = [];
+  $("dic-entrada").dataset.clave = "";
+  $("dic-resultados").innerHTML = "";
+  $("dic-resumen").textContent = "";
+  abrirEntrada(clave);
+});
 
 // Subrayado: se guarda al elegir el color
 $("dlg-colores").addEventListener("change", (e) => {
@@ -1108,6 +1139,12 @@ function abrirEntrada(clave, { guardarHistorial = false } = {}) {
   // Los números Strong dentro del texto se convierten en botones
   $("dic-cuerpo").innerHTML = p.cuerpo.map((t) => `<p>${esc(t).replace(/\b([HG])(\d{1,5})\b/g,
     (n) => `<button type="button" class="enlace-strong" data-strong="${n}" aria-label="${numeroHablado(n)}">${n}</button>`)}</p>`).join("");
+  $("btn-dic-versiculo").hidden = !origenStrong;
+  if (origenStrong) {
+    const { libro, capitulo, versiculo } = origenStrong;
+    $("btn-dic-versiculo").textContent = `Volver a ${referencia(libro, capitulo, versiculo)}`;
+    $("btn-dic-versiculo").setAttribute("aria-label", `Volver a ${referenciaHablada(libro, capitulo, versiculo)}`);
+  }
   $("btn-dic-volver").hidden = !historialDic.length;
   if (historialDic.length) $("btn-dic-volver").textContent = `Volver a ${historialDic[historialDic.length - 1]}`;
   $("btn-dic-volver").setAttribute("aria-label", historialDic.length ? `Volver a ${numeroHablado(historialDic[historialDic.length - 1])}` : "Volver");
@@ -1122,6 +1159,13 @@ $("dic-cuerpo").addEventListener("click", (e) => {
   const c = e.target.closest("[data-strong]")?.dataset.strong;
   if (c) abrirEntrada(c, { guardarHistorial: true });
 });
+$("btn-dic-versiculo").addEventListener("click", () => {
+  const o = origenStrong;
+  origenStrong = null;
+  if (o) irA(o.libro, o.capitulo, o.versiculo);
+});
+// Una búsqueda nueva en el diccionario olvida el versículo de origen
+$("form-dic").addEventListener("submit", () => { origenStrong = null; }, true);
 $("btn-dic-volver").addEventListener("click", () => {
   const anterior = historialDic.pop();
   if (anterior) abrirEntrada(anterior);

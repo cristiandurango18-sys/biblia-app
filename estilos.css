@@ -283,3 +283,11 @@ textarea { margin-bottom: 16px; resize: vertical; }
 .dic-original { font: 400 34px/1.3 "Times New Roman", serif; margin: 0 0 8px; }
 .dic-cuerpo p { font: 400 18px/1.6 Literata, Georgia, serif; margin: 0 0 12px; }
 .enlace-strong { min-height: 32px; padding: 2px 8px; margin: 0 2px; font: 600 15px Inter, sans-serif; vertical-align: baseline; }
+
+/* Palabras originales en la ventana del versículo */
+.dlg-strong { margin: 0 0 16px; border: 1px solid var(--linea); border-radius: 12px; padding: 4px 12px; }
+.dlg-strong summary { font-weight: 600; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.palabras { list-style: none; padding: 0; margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.palabras button { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; text-align: start; }
+.palabras .frase { font-family: Literata, Georgia, serif; }
+.palabras .num-strong { font-size: 13px; color: var(--suave); font-weight: 600; }
