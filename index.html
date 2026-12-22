@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Biblia accesible</title>
-<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y seleccionar versículos tocándolos, como en YouVersion, y marcarlos con subrayados de colores, notas y etiquetas. Incluye la Reina-Valera 1909 y secciones propias para repasar las notas, los subrayados agrupados por color y los versículos de cada etiqueta. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
+<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y seleccionar versículos tocándolos, como en YouVersion, y marcarlos con subrayados de colores, notas y etiquetas. Incluye la Reina-Valera 1909 y secciones propias para repasar las notas, los subrayados agrupados por color y los versículos de cada etiqueta, y un diccionario Strong para buscar palabras hebreas y griegas por número o por palabra. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
 <meta name="theme-color" content="#5c1a24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Biblia">
@@ -28,6 +28,7 @@
     <button type="button" id="nav-notas" data-vista="notas">Notas</button>
     <button type="button" id="nav-subrayados" data-vista="subrayados">Subrayados</button>
     <button type="button" id="nav-etiquetas" data-vista="etiquetas">Etiquetas</button>
+    <button type="button" id="nav-diccionario" data-vista="diccionario">Strong</button>
   </div>
 </header>
 
@@ -96,11 +97,11 @@
         <button type="button" id="btn-mas">Letra más grande</button>
       </div>
 
-      <h3>Versiones de la Biblia</h3>
-      <p class="ayuda">Añade versiones desde un módulo de e-Sword (archivos .bbli o .bblx). Se guardan solo en este dispositivo y no se suben a internet.</p>
+      <h3>Biblias y diccionarios</h3>
+      <p class="ayuda">Añade módulos de e-Sword: Biblias (.bbli, .bblx) o diccionarios como el Strong (.lexi, .dcti). Se guardan solo en este dispositivo y no se suben a internet.</p>
       <ul id="lista-versiones" class="lista-versiones"></ul>
       <!-- Un botón normal abre el selector de archivos (el campo real está oculto) -->
-      <button type="button" id="btn-anadir-version" class="principal">Añadir versión desde un archivo</button>
+      <button type="button" id="btn-anadir-version" class="principal">Añadir Biblia o diccionario</button>
       <input type="file" id="archivo-version" hidden>
       <p id="estado-importar" class="ayuda" aria-live="polite"></p>
 
@@ -151,6 +152,36 @@
       <h3 id="titulo-etiqueta" tabindex="-1"></h3>
       <button type="button" id="btn-todas-etiquetas">Ver todas las etiquetas</button>
       <ul id="lista-etiqueta" class="lista-marcas"></ul>
+    </div>
+  </section>
+  <!-- ======== VISTA: DICCIONARIO STRONG ======== -->
+  <section id="vista-diccionario" class="vista" aria-labelledby="titulo-diccionario" hidden>
+    <h2 id="titulo-diccionario" tabindex="-1">Diccionario Strong</h2>
+    <div id="dic-vacio" hidden>
+      <p>Todavía no has añadido ningún diccionario. Añade un módulo de e-Sword (por ejemplo, un archivo .lexi). Se guarda solo en este dispositivo.</p>
+      <button type="button" id="btn-dic-anadir" class="principal">Añadir diccionario desde un archivo</button>
+    </div>
+    <div id="dic-contenido" hidden>
+      <div id="dic-elegir" class="filtro" hidden>
+        <label for="sel-diccionario">Diccionario</label>
+        <select id="sel-diccionario"></select>
+      </div>
+      <form id="form-dic" class="ir">
+        <label for="campo-dic">Buscar un número o una palabra</label>
+        <div class="fila">
+          <input id="campo-dic" type="text" autocomplete="off" autocapitalize="off" enterkeyhint="search">
+          <button type="submit">Buscar</button>
+        </div>
+        <p class="ayuda">Por ejemplo: G26, H1, griego 25 o amor.</p>
+      </form>
+      <p id="dic-resumen" class="ayuda" tabindex="-1"></p>
+      <ul id="dic-resultados" class="lista-marcas"></ul>
+      <div id="dic-entrada" class="dic-entrada" hidden>
+        <button type="button" id="btn-dic-volver" hidden>Volver</button>
+        <h3 id="dic-titulo" tabindex="-1"></h3>
+        <p id="dic-original" class="dic-original"></p>
+        <div id="dic-cuerpo" class="dic-cuerpo"></div>
+      </div>
     </div>
   </section>
 </main>

@@ -1,5 +1,5 @@
 // =====================================================================
-// modulos.js — Cargar Biblias de e-Sword desde el propio dispositivo.
+// modulos.js — Cargar Biblias y diccionarios de e-Sword desde el propio dispositivo.
 //
 // Los módulos de e-Sword (.bbli, .bblx) son por dentro pequeñas bases
 // de datos SQLite. Las abrimos en el navegador con sql.js (en lib/),
@@ -33,9 +33,13 @@ const Modulos = (() => {
   const leer = (id) => operar("readonly", (s) => s.get(id));
   const borrar = (id) => operar("readwrite", (s) => s.delete(id));
 
-  // La lista (solo nombres) va aparte, para no cargar todos los textos
-  const lista = () => { try { return JSON.parse(localStorage.getItem("biblia.versiones")) || []; } catch { return []; } };
-  const guardarLista = (l) => { try { localStorage.setItem("biblia.versiones", JSON.stringify(l)); } catch {} };
+  // Las listas (solo nombres) van aparte, para no cargar todos los textos
+  const leerLista = (k) => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+  const escribirLista = (k, l) => { try { localStorage.setItem(k, JSON.stringify(l)); } catch {} };
+  const lista = () => leerLista("biblia.versiones");
+  const guardarLista = (l) => escribirLista("biblia.versiones", l);
+  const listaDiccionarios = () => leerLista("biblia.diccionarios");
+  const guardarListaDiccionarios = (l) => escribirLista("biblia.diccionarios", l);
 
   // ---------- sql.js: se descarga solo la primera vez que se importa ----------
   let sqlPromesa = null;
@@ -79,7 +83,10 @@ const Modulos = (() => {
 
     try {
       const tablas = bd.exec("SELECT name FROM sqlite_master WHERE type='table'")[0]?.values.flat() || [];
-      if (!tablas.includes("Bible")) throw new Error("Este archivo no es una Biblia (puede ser un diccionario o un comentario).");
+      // Diccionarios (.lexi, .dcti, .dctx): tabla Lexicon o Dictionary
+      const tablaDic = ["Lexicon", "Dictionary"].find((t) => tablas.includes(t));
+      if (!tablas.includes("Bible") && tablaDic) return await importarDiccionario(bd, tablas, tablaDic, archivo, alProgresar);
+      if (!tablas.includes("Bible")) throw new Error("Este archivo no es una Biblia ni un diccionario (puede ser un comentario).");
 
       let nombre = archivo.name.replace(/\.[^.]+$/, ""), abrev = nombre;
       if (tablas.includes("Details")) {
@@ -115,10 +122,47 @@ const Modulos = (() => {
     }
   }
 
+  // ---------- Diccionarios ----------
+  // Cada entrada se guarda como una lista de párrafos de texto plano
+  // (sin el HTML original): la primera suele ser la palabra hebrea o
+  // griega, la segunda su transliteración y el resto la definición.
+  async function importarDiccionario(bd, tablas, tabla, archivo, alProgresar) {
+    let nombre = archivo.name.replace(/\.[^.]+$/, ""), abrev = nombre;
+    if (tablas.includes("Details")) {
+      const d = bd.exec("SELECT Title, Abbreviation FROM Details LIMIT 1")[0]?.values[0];
+      if (d) { nombre = limpiar(d[0]) || nombre; abrev = limpiar(d[1]) || abrev; }
+    }
+    alProgresar("Copiando las definiciones…");
+    const res = bd.exec(`SELECT Topic, Definition FROM "${tabla}"`)[0];
+    if (!res) throw new Error("El diccionario está vacío.");
+    const lector = new DOMParser();
+    const entradas = {};
+    let strong = 0;
+    for (const [tema, def] of res.values) {
+      // "H0001" o "h1" -> "H1"
+      const m = /^\s*([HG])0*(\d+)\s*$/i.exec(String(tema));
+      const clave = m ? m[1].toUpperCase() + m[2] : String(tema).trim();
+      if (m) strong++;
+      const doc = lector.parseFromString(String(def || ""), "text/html");
+      let parrafos = [...doc.querySelectorAll("p")]
+        .map((p) => p.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
+      if (!parrafos.length) parrafos = [doc.body.textContent.replace(/\s+/g, " ").trim()];
+      entradas[clave] = parrafos;
+    }
+    const id = "d-" + abrev.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const dic = { id, tipo: "diccionario", nombre, abrev, strong: strong > res.values.length / 2, entradas };
+    alProgresar("Guardando en el dispositivo…");
+    await guardar(dic);
+    guardarListaDiccionarios([...listaDiccionarios().filter((x) => x.id !== id), { id, nombre, abrev, strong: dic.strong }]);
+    try { await navigator.storage?.persist?.(); } catch {}
+    return dic;
+  }
+
   async function quitar(id) {
     await borrar(id);
     guardarLista(lista().filter((x) => x.id !== id));
+    guardarListaDiccionarios(listaDiccionarios().filter((x) => x.id !== id));
   }
 
-  return { importar, leer, quitar, lista };
+  return { importar, leer, quitar, lista, listaDiccionarios };
 })();

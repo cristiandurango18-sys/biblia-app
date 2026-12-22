@@ -724,7 +724,7 @@ pintarBotonDetalles();
 // Cada sección tiene su dirección (#notas, #subrayados, #etiquetas),
 // así funcionan también los botones de atrás y adelante.
 // ---------------------------------------------------------------------
-const VISTAS = ["leer", "notas", "subrayados", "etiquetas"];
+const VISTAS = ["leer", "notas", "subrayados", "etiquetas", "diccionario"];
 let vistaActual = "leer";
 
 function mostrarVista(cual, enfocar = true) {
@@ -764,6 +764,7 @@ function pintarVista(cual) {
   if (cual === "notas") pintarNotas();
   if (cual === "subrayados") pintarSubrayados();
   if (cual === "etiquetas") pintarEtiquetasVista();
+  if (cual === "diccionario") pintarDiccionario();
 }
 
 // Todas las marcas como lista, en el orden de la Biblia
@@ -901,7 +902,7 @@ function rellenarVersiones() {
     `<option value="${esc(v.id)}">${esc(v.nombre)}</option>`).join("");
   $("sel-version").value = versionId;
   // Lista en Ajustes, con botón para quitar cada una
-  const propias = Modulos.lista();
+  const propias = [...Modulos.lista(), ...Modulos.listaDiccionarios().map((d) => ({ ...d, nombre: d.nombre + " (diccionario)" }))];
   $("lista-versiones").innerHTML = propias.length
     ? propias.map((v) => `<li><span>${esc(v.nombre)}</span>
         <button type="button" data-quitar-version="${esc(v.id)}" aria-label="Quitar ${esc(v.nombre)}">Quitar</button></li>`).join("")
@@ -945,9 +946,16 @@ $("archivo-version").addEventListener("change", async (e) => {
   const estado = $("estado-importar");
   try {
     const v = await Modulos.importar(archivo, (t) => { estado.textContent = t; });
-    estado.textContent = `${v.nombre} añadida.`;
-    avisar(`${v.nombre} añadida`);
-    await usarVersion(v.id);
+    estado.textContent = `${v.nombre} añadido.`;
+    avisar(`${v.nombre} añadido`);
+    if (v.tipo === "diccionario") {
+      dicId = v.id;
+      diccionario = null;
+      rellenarVersiones();
+      if (vistaActual === "diccionario") pintarDiccionario();
+    } else {
+      await usarVersion(v.id);
+    }
   } catch (err) {
     estado.textContent = err.message || "No se pudo añadir la versión.";
     avisar(estado.textContent);
@@ -959,12 +967,166 @@ $("lista-versiones").addEventListener("click", async (e) => {
   if (!id) return;
   const nombre = Modulos.lista().find((v) => v.id === id)?.nombre || "";
   await Modulos.quitar(id);
+  if (dicId === id) { diccionario = null; dicId = null; }
   if (versionId === id) await usarVersion("rv1909");
   else rellenarVersiones();
   $("estado-importar").textContent = `${nombre} quitada.`;
   avisar(`${nombre} quitada`);
   $("btn-anadir-version").focus();
 });
+
+// ---------------------------------------------------------------------
+// DICCIONARIO STRONG
+// Se busca por número ("G26", "H1", "griego 26") o por palabra
+// ("amor", "agape"). Los números que salen dentro de una definición
+// son botones que llevan a esa otra entrada.
+// ---------------------------------------------------------------------
+let diccionario = null;            // el diccionario abierto
+let dicId = almacen.leer("diccionario", null);
+let indiceDic = null;              // para buscar por palabra, se hace la primera vez
+let historialDic = [];             // para "Volver"
+
+const quitarTildes = (t) => normalizar(t).replace(/[^a-z0-9 ]+/g, " ");
+const idioma = (t) => /[\u0590-\u05FF]/.test(t) ? "he" : /[\u0370-\u03FF\u1F00-\u1FFF]/.test(t) ? "el" : "";
+// "G26" -> "griego 26", para que VoiceOver no diga "ge veintiséis"
+const numeroHablado = (c) => /^[HG]\d+$/.test(c) ? `${c[0] === "H" ? "hebreo" : "griego"} ${c.slice(1)}` : c;
+
+async function cargarDiccionario() {
+  const lista = Modulos.listaDiccionarios();
+  if (!lista.length) { diccionario = null; return; }
+  const id = lista.some((d) => d.id === dicId) ? dicId : lista[0].id;
+  if (diccionario?.id === id) return;
+  diccionario = await Modulos.leer(id);
+  dicId = id;
+  indiceDic = null;
+  almacen.guardar("diccionario", id);
+}
+
+// Partes de una entrada: palabra original, transliteración y definición
+function partesEntrada(parrafos) {
+  let i = 0;
+  const original = idioma(parrafos[0] || "") ? parrafos[i++] : "";
+  const translit = original && parrafos[i] && parrafos[i].length < 40 ? parrafos[i++] : "";
+  return { original, translit, cuerpo: parrafos.slice(i) };
+}
+
+async function pintarDiccionario() {
+  await cargarDiccionario();
+  const lista = Modulos.listaDiccionarios();
+  $("dic-vacio").hidden = !!diccionario;
+  $("dic-contenido").hidden = !diccionario;
+  if (!diccionario) return;
+  $("dic-elegir").hidden = lista.length < 2;
+  $("sel-diccionario").innerHTML = lista.map((d) => `<option value="${esc(d.id)}">${esc(d.nombre)}</option>`).join("");
+  $("sel-diccionario").value = diccionario.id;
+}
+
+$("sel-diccionario").addEventListener("change", async (e) => {
+  dicId = e.target.value;
+  await pintarDiccionario();
+  $("dic-resultados").innerHTML = "";
+  $("dic-entrada").hidden = true;
+});
+
+function buscarEnDiccionario(texto) {
+  const e = diccionario.entradas;
+  const q = texto.trim();
+  // Por número: "G26", "g 26", "griego 26", "hebreo 1", o solo "26"
+  let m = /^([hg])\s*0*(\d+)$/i.exec(q) || /^(hebreo|griego)\s*0*(\d+)$/i.exec(normalizar(q));
+  if (m) {
+    const clave = (m[1][0].toLowerCase() === "h" ? "H" : "G") + m[2];
+    return e[clave] ? [clave] : [];
+  }
+  if (/^\d+$/.test(q)) return ["H" + +q, "G" + +q].filter((c) => e[c]);
+  // Por palabra: primero en la transliteración, luego en la definición
+  if (!indiceDic) {
+    indiceDic = Object.entries(e).map(([clave, ps]) => {
+      const p = partesEntrada(ps);
+      return [clave, " " + quitarTildes(p.translit) + " ", " " + quitarTildes(p.cuerpo.join(" ")) + " "];
+    });
+  }
+  const w = quitarTildes(q).trim().replace(/\s+/g, " ");
+  if (w.length < 2) return [];
+  // Orden: primero la palabra exacta (las entradas donde más aparece,
+  // antes), luego la transliteración, y al final las que solo empiezan así
+  const veces = (texto, buscado) => texto.split(buscado).length - 1;
+  const puntos = [];
+  for (const [clave, t, cu] of indiceDic) {
+    const exacta = veces(cu, ` ${w} `);
+    let p = 0;
+    if (exacta) p = 300 + exacta;
+    else if (t.includes(` ${w} `)) p = 200;
+    else if (t.includes(` ${w}`)) p = 100;
+    else if (cu.includes(` ${w}`)) p = 1;
+    if (p) puntos.push([clave, p]);
+  }
+  return puntos.sort((x, y) => y[1] - x[1]).map(([c]) => c);
+}
+
+$("form-dic").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  if (!diccionario) return;
+  const q = $("campo-dic").value;
+  const res = buscarEnDiccionario(q);
+  historialDic = [];
+  $("dic-entrada").hidden = true;
+  if (res.length === 1 && /^[HG]\d+$/.test(res[0])) {
+    $("dic-resultados").innerHTML = "";
+    $("dic-resumen").textContent = "";
+    abrirEntrada(res[0]);
+    return;
+  }
+  const mostrados = res.slice(0, 50);
+  $("dic-resumen").textContent = res.length
+    ? (res.length > 50 ? `${res.length} resultados. Se muestran los 50 primeros.` : plural(res.length, "Un resultado", "resultados") + ".")
+    : `No he encontrado "${q}".`;
+  $("dic-resultados").innerHTML = mostrados.map((c) => {
+    const p = partesEntrada(diccionario.entradas[c]);
+    const resumen = p.cuerpo.join(" ").slice(0, 90);
+    return `<li><button type="button" data-strong="${esc(c)}">
+      <span class="ref" aria-label="${esc(numeroHablado(c))}">${esc(c)}</span>${p.translit ? `, ${esc(p.translit)}` : ""}
+      <span class="extracto">${esc(resumen)}…</span></button></li>`;
+  }).join("");
+  $("dic-resumen").focus();
+});
+
+function abrirEntrada(clave, { guardarHistorial = false } = {}) {
+  const ps = diccionario.entradas[clave];
+  if (!ps) { avisar(`${numeroHablado(clave)} no está en el diccionario`); return; }
+  const actual = $("dic-entrada").dataset.clave;
+  if (guardarHistorial && actual) historialDic.push(actual);
+  const p = partesEntrada(ps);
+  const caja = $("dic-entrada");
+  caja.dataset.clave = clave;
+  caja.hidden = false;
+  $("dic-titulo").textContent = `${clave}${p.translit ? ", " + p.translit : ""}`;
+  $("dic-titulo").setAttribute("aria-label", `${numeroHablado(clave)}${p.translit ? ", " + p.translit : ""}`);
+  const orig = $("dic-original");
+  orig.textContent = p.original;
+  orig.lang = idioma(p.original);
+  orig.hidden = !p.original;
+  // Los números Strong dentro del texto se convierten en botones
+  $("dic-cuerpo").innerHTML = p.cuerpo.map((t) => `<p>${esc(t).replace(/\b([HG])(\d{1,5})\b/g,
+    (n) => `<button type="button" class="enlace-strong" data-strong="${n}" aria-label="${numeroHablado(n)}">${n}</button>`)}</p>`).join("");
+  $("btn-dic-volver").hidden = !historialDic.length;
+  if (historialDic.length) $("btn-dic-volver").textContent = `Volver a ${historialDic[historialDic.length - 1]}`;
+  $("btn-dic-volver").setAttribute("aria-label", historialDic.length ? `Volver a ${numeroHablado(historialDic[historialDic.length - 1])}` : "Volver");
+  $("dic-titulo").focus();
+}
+
+$("dic-resultados").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-strong]")?.dataset.strong;
+  if (c) { historialDic = []; $("dic-entrada").dataset.clave = ""; abrirEntrada(c); }
+});
+$("dic-cuerpo").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-strong]")?.dataset.strong;
+  if (c) abrirEntrada(c, { guardarHistorial: true });
+});
+$("btn-dic-volver").addEventListener("click", () => {
+  const anterior = historialDic.pop();
+  if (anterior) abrirEntrada(anterior);
+});
+$("btn-dic-anadir").addEventListener("click", () => $("archivo-version").click());
 
 // ---------------------------------------------------------------------
 // 7. ARRANQUE
