@@ -241,3 +241,9 @@ textarea { margin-bottom: 16px; resize: vertical; }
 }
 .lista-etiquetas .cuenta { font-weight: 400; color: var(--suave); }
 #btn-todas-etiquetas { margin: 8px 0 4px; }
+
+.ajustes h3 { font-size: 17px; margin: 18px 0 8px; }
+.ajustes fieldset { margin: 0 0 8px; }
+.ajustes legend { font-weight: 400; color: var(--suave); }
+.opcion { display: flex; align-items: center; gap: 10px; font-weight: 400; min-height: 44px; margin: 0; }
+.opcion input { width: 22px; height: 22px; margin: 0; accent-color: var(--vino); flex: none; }

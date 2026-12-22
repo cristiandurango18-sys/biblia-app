@@ -67,11 +67,20 @@
     </nav>
 
     <details class="ajustes">
-      <summary>Tamaño de letra</summary>
+      <summary>Ajustes</summary>
+      <h3>Tamaño de letra</h3>
       <div class="fila">
         <button type="button" id="btn-menos">Letra más pequeña</button>
         <button type="button" id="btn-mas">Letra más grande</button>
       </div>
+
+      <h3>Versículos marcados</h3>
+      <fieldset>
+        <legend>Decir "Marcado" y sus detalles</legend>
+        <label class="opcion"><input type="radio" name="aviso" id="aviso-principio"> Antes del texto del versículo</label>
+        <label class="opcion"><input type="radio" name="aviso" id="aviso-final"> Después del texto del versículo</label>
+      </fieldset>
+      <label class="opcion"><input type="checkbox" id="aviso-sonido"> Sonar un aviso al pasar por un versículo marcado</label>
     </details>
   </section>
 

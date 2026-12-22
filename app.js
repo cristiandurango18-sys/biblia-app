@@ -43,6 +43,8 @@ const COLORES = ["amarillo", "verde", "azul", "rosa", "morado", "naranja"];
 let biblia = null;                 // el texto, cuando termine de cargar
 let pos = almacen.leer("posicion", { libro: 43, capitulo: 1 });
 let letra = almacen.leer("letra", 19);
+// Ajustes: dónde se dice "Marcado: …" y si suena un aviso
+let ajustes = { avisoPosicion: "principio", sonido: true, ...almacen.leer("ajustes", {}) };
 
 // Leer en voz alta un aviso corto sin mover el foco
 function avisar(texto) {
@@ -102,13 +104,22 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (ch) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
 // Lo que VoiceOver dice después del versículo si tiene marcas
+// "amor, fe y gracia"
+function enumerar(lista) {
+  return lista.length < 2 ? lista.join("") : lista.slice(0, -1).join(", ") + " y " + lista.at(-1);
+}
+
+// Lo que VoiceOver dice de un versículo marcado:
+// "Marcado: subrayado en amarillo, con nota, etiquetas amor y fe."
 function describirMarca(m) {
   if (!m) return "";
   const partes = [];
-  if (m.color) partes.push(`Subrayado en ${m.color}`);
-  if (m.nota) partes.push("Tiene nota");
-  if (m.etiquetas?.length) partes.push(`Etiquetas: ${m.etiquetas.join(", ")}`);
-  return partes.length ? partes.join(". ") + "." : "";
+  if (m.color) partes.push(`subrayado en ${m.color}`);
+  if (m.nota) partes.push("con nota");
+  if (m.etiquetas?.length) {
+    partes.push((m.etiquetas.length === 1 ? "etiqueta " : "etiquetas ") + enumerar(m.etiquetas));
+  }
+  return partes.length ? `Marcado: ${partes.join(", ")}.` : "";
 }
 
 function htmlVersiculo(v, texto) {
@@ -117,15 +128,64 @@ function htmlVersiculo(v, texto) {
   const visibles = [];
   if (m?.nota) visibles.push("nota");
   if (m?.etiquetas?.length) visibles.push(m.etiquetas.join(", "));
+  // Según los ajustes, el aviso va antes o después del texto
+  const aviso = desc ? `<span class="solo-lector">${esc(desc)} </span>` : "";
+  const alPrincipio = ajustes.avisoPosicion !== "final";
   return `<li class="${m?.color ? "c-" + m.color : ""}">
-    <button type="button" data-v="${v}" aria-haspopup="dialog" id="v-${v}">
-      <span class="num">${v}</span>
+    <button type="button" data-v="${v}" aria-haspopup="dialog" id="v-${v}"${desc ? ' data-marcado=""' : ""}>
+      ${alPrincipio ? aviso : ""}<span class="num">${v}</span>
       <span class="txt">${esc(texto)}</span>${
         visibles.length ? `<span class="marca-nota" aria-hidden="true">· ${esc(visibles.join(" · "))}</span>` : ""
-      }${desc ? `<span class="solo-lector"> ${esc(desc)}</span>` : ""}
+      }${alPrincipio ? "" : " " + aviso}
     </button>
   </li>`;
 }
+
+// ---------------------------------------------------------------------
+// SONIDO AL PASAR POR UN VERSÍCULO MARCADO
+// Un "ding" suave, hecho con el propio navegador (sin archivos de audio).
+// Los navegadores solo dejan sonar audio después de que la persona haya
+// tocado algo, así que lo preparamos en el primer toque.
+// ---------------------------------------------------------------------
+let audio = null;
+function prepararAudio() {
+  if (audio || !ajustes.sonido) return;
+  try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+  } catch { audio = null; }
+}
+addEventListener("pointerdown", prepararAudio, true);
+addEventListener("keydown", prepararAudio, true);
+
+let ultimoDing = 0;
+function ding() {
+  if (!ajustes.sonido || !audio) return;
+  const ahora = Date.now();
+  if (ahora - ultimoDing < 250) return;   // que no suene en ráfaga
+  ultimoDing = ahora;
+  try {
+    if (audio.state === "suspended") audio.resume();
+    const t = audio.currentTime;
+    // Dos notas cortas y suaves, de grave a agudo
+    for (const [frec, inicio] of [[660, 0], [990, 0.09]]) {
+      const osc = audio.createOscillator();
+      const vol = audio.createGain();
+      osc.type = "sine";
+      osc.frequency.value = frec;
+      vol.gain.setValueAtTime(0.0001, t + inicio);
+      vol.gain.exponentialRampToValueAtTime(0.18, t + inicio + 0.015);
+      vol.gain.exponentialRampToValueAtTime(0.0001, t + inicio + 0.22);
+      osc.connect(vol).connect(audio.destination);
+      osc.start(t + inicio);
+      osc.stop(t + inicio + 0.25);
+    }
+  } catch {}
+}
+
+// Cuando el foco (de VoiceOver o del teclado) llega a un versículo marcado
+$("versiculos").addEventListener("focusin", (e) => {
+  if (e.target.closest("button[data-marcado]")) ding();
+});
 
 function mostrarCapitulo({ enfocar = true, versiculo = null } = {}) {
   const versos = biblia.libros[pos.libro - 1][pos.capitulo - 1];
@@ -233,6 +293,23 @@ $("btn-menos").addEventListener("click", () => {
 $("btn-mas").addEventListener("click", () => {
   letra = Math.min(34, letra + 2); aplicarLetra(); avisar(`Letra a ${letra} puntos`);
 });
+
+// Ajustes de avisos
+function pintarAjustes() {
+  $("aviso-principio").checked = ajustes.avisoPosicion !== "final";
+  $("aviso-final").checked = ajustes.avisoPosicion === "final";
+  $("aviso-sonido").checked = ajustes.sonido;
+}
+for (const id of ["aviso-principio", "aviso-final", "aviso-sonido"]) {
+  $(id).addEventListener("change", () => {
+    ajustes.avisoPosicion = $("aviso-final").checked ? "final" : "principio";
+    ajustes.sonido = $("aviso-sonido").checked;
+    almacen.guardar("ajustes", ajustes);
+    if (ajustes.sonido) { prepararAudio(); ding(); }
+    if (biblia) mostrarCapitulo({ enfocar: false });
+  });
+}
+pintarAjustes();
 
 // ---------------------------------------------------------------------
 // 5. LA VENTANA DE UN VERSÍCULO
