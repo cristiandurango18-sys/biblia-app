@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblia accesible</title>
+<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y marcar versículos con subrayados, notas y etiquetas. Incluye la Reina-Valera 1909 y una sección para repasar todas las marcas. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
+<meta name="theme-color" content="#5c1a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Biblia">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<!--
+  ESTRUCTURA DE LA PÁGINA
+  VoiceOver se orienta por "regiones" (header, nav, main) y por
+  encabezados (h1, h2, h3). Por eso las usamos bien: así tu amigo
+  puede saltar de una parte a otra con el rotor.
+-->
+<a class="saltar" href="#lectura">Saltar al texto</a>
+
+<header class="cabecera">
+  <h1>Biblia</h1>
+  <nav aria-label="Secciones">
+    <button type="button" id="btn-leer" aria-current="page">Leer</button>
+    <button type="button" id="btn-marcas">Mis marcas</button>
+  </nav>
+</header>
+
+<main id="principal">
+  <!-- ======== VISTA: LEER ======== -->
+  <section id="vista-leer" aria-label="Leer">
+    <form id="form-ir" class="ir" role="search">
+      <label for="campo-pasaje">Ir a un pasaje</label>
+      <div class="fila">
+        <input id="campo-pasaje" type="text" autocomplete="off" autocapitalize="off"
+               enterkeyhint="go" aria-describedby="ayuda-pasaje">
+        <button type="submit">Ir</button>
+      </div>
+      <p id="ayuda-pasaje" class="ayuda">Por ejemplo: Juan 3:16, Salmo 23 o primera de Corintios 13.</p>
+    </form>
+
+    <div class="elegir">
+      <div>
+        <label for="sel-libro">Libro</label>
+        <select id="sel-libro"></select>
+      </div>
+      <div>
+        <label for="sel-capitulo">Capítulo</label>
+        <select id="sel-capitulo"></select>
+      </div>
+    </div>
+
+    <article id="lectura" class="lectura" tabindex="-1">
+      <h2 id="titulo-capitulo" tabindex="-1">Cargando la Biblia…</h2>
+      <p id="version" class="version"></p>
+      <ol id="versiculos" class="versiculos"></ol>
+    </article>
+
+    <nav class="pasar" aria-label="Cambiar de capítulo">
+      <button type="button" id="btn-anterior">Capítulo anterior</button>
+      <button type="button" id="btn-siguiente">Capítulo siguiente</button>
+    </nav>
+
+    <details class="ajustes">
+      <summary>Tamaño de letra</summary>
+      <div class="fila">
+        <button type="button" id="btn-menos">Letra más pequeña</button>
+        <button type="button" id="btn-mas">Letra más grande</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- ======== VISTA: MIS MARCAS ======== -->
+  <section id="vista-marcas" aria-labelledby="titulo-marcas" hidden>
+    <h2 id="titulo-marcas" tabindex="-1">Mis marcas</h2>
+    <div class="filtro">
+      <label for="sel-filtro">Mostrar</label>
+      <select id="sel-filtro"></select>
+    </div>
+    <p id="resumen-marcas" class="ayuda"></p>
+    <ul id="lista-marcas" class="lista-marcas"></ul>
+  </section>
+</main>
+
+<!-- ======== VENTANA DE UN VERSÍCULO ======== -->
+<!-- <dialog> es la ventana nativa del navegador: VoiceOver sabe que es
+     una ventana, mantiene el foco dentro y se cierra con Escape. -->
+<dialog id="dialogo" aria-labelledby="dlg-titulo">
+  <form id="form-versiculo" method="dialog">
+    <h2 id="dlg-titulo" tabindex="-1"></h2>
+    <p id="dlg-texto" class="dlg-texto"></p>
+
+    <fieldset>
+      <legend>Subrayado</legend>
+      <div id="dlg-colores" class="colores"></div>
+    </fieldset>
+
+    <label for="dlg-nota">Nota</label>
+    <textarea id="dlg-nota" rows="4"></textarea>
+
+    <fieldset>
+      <legend>Etiquetas</legend>
+      <ul id="dlg-etiquetas" class="etiquetas" aria-live="polite"></ul>
+      <label for="dlg-nueva">Nueva etiqueta</label>
+      <div class="fila">
+        <input id="dlg-nueva" type="text" autocomplete="off" enterkeyhint="done">
+        <button type="button" id="dlg-anadir">Añadir</button>
+      </div>
+      <div id="dlg-sugeridas-caja" hidden>
+        <p class="ayuda" id="dlg-sugeridas-titulo">Etiquetas que ya usas:</p>
+        <ul id="dlg-sugeridas" class="etiquetas" aria-labelledby="dlg-sugeridas-titulo"></ul>
+      </div>
+    </fieldset>
+
+    <div class="fila acciones">
+      <button type="button" id="dlg-guardar" class="principal">Guardar</button>
+      <button type="button" id="dlg-copiar">Copiar versículo</button>
+      <button type="button" id="dlg-cancelar">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Mensajes que VoiceOver lee en voz alta sin mover el foco
+     ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
+<div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
+
+<script src="libros.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

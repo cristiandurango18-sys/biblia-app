@@ -1,0 +1,194 @@
+/* =====================================================================
+   estilos.css — El aspecto de la app.
+   Aunque tu amigo no vea la pantalla, cuidamos el diseño: buen
+   contraste y letra grande ayudan a cualquiera que la use contigo.
+   ===================================================================== */
+
+:root {
+  color-scheme: light dark;
+  --fondo: #ffffff;
+  --tinta: #1b1412;
+  --suave: #5e534f;
+  --vino: #5c1a24;
+  --oro: #a8761c;
+  --panel: #f6efe9;
+  --linea: #e2d6cc;
+  --foco: #1d5fd0;
+  /* Colores de subrayado */
+  --amarillo: #fff1a8;
+  --verde: #cdeec8;
+  --azul: #cfe3ff;
+  --rosa: #ffd6e2;
+  --letra: 19px;
+}
+:root[data-theme=light] { color-scheme: light; }
+/* Colores de noche. (Lo hacemos así, y no con light-dark(), para que
+   funcione también en iPhone y Mac con sistemas más antiguos.) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --fondo: #17110f;
+    --tinta: #f3ece6;
+    --suave: #b9ada6;
+    --vino: #3a1016;
+    --oro: #e0b25a;
+    --panel: #241a17;
+    --linea: #3b2e29;
+    --foco: #8fb8ff;
+    --amarillo: #5a4a00;
+    --verde: #1f4a1f;
+    --azul: #183a66;
+    --rosa: #5a1f33;
+  }
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --fondo: #17110f;
+  --tinta: #f3ece6;
+  --suave: #b9ada6;
+  --vino: #3a1016;
+  --oro: #e0b25a;
+  --panel: #241a17;
+  --linea: #3b2e29;
+  --foco: #8fb8ff;
+  --amarillo: #5a4a00;
+  --verde: #1f4a1f;
+  --azul: #183a66;
+  --rosa: #5a1f33;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { height: 100%; scroll-padding-top: 24px; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 16px/1.55 Inter, system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+}
+
+/* Elementos que solo oye el lector de pantalla */
+.solo-lector {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.saltar {
+  position: absolute; left: 16px; top: -60px; z-index: 10;
+  background: var(--tinta); color: var(--fondo); padding: 10px 14px; border-radius: 8px;
+}
+.saltar:focus { top: 12px; }
+
+/* Foco bien visible para quien use teclado */
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+button, select, input, textarea {
+  font: inherit; font-size: 16px; color: inherit;
+}
+button {
+  min-height: 44px; padding: 8px 16px; border-radius: 10px;
+  border: 1px solid var(--linea); background: var(--panel); cursor: pointer;
+}
+button.principal { background: var(--vino); color: #fff; border-color: var(--vino); }
+select, input[type=text], textarea {
+  width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--linea); background: var(--fondo);
+}
+label, legend { display: block; font-weight: 600; margin: 0 0 6px; }
+.fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fila input { flex: 1 1 200px; }
+.ayuda { color: var(--suave); font-size: 15px; margin: 6px 0 0; }
+
+/* ---------- Cabecera ---------- */
+.cabecera {
+  background: var(--vino); color: #fff;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 14px max(16px, 5vw);
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+.cabecera h1 {
+  font: 600 32px/1.05 Literata, Georgia, serif; margin: 0; letter-spacing: -0.01em;
+}
+.cabecera nav { display: flex; gap: 6px; }
+.cabecera nav button { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+.cabecera nav button[aria-current=page] { background: #fff; color: var(--vino); border-color: #fff; }
+
+main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+
+/* ---------- Buscar / elegir ---------- */
+.ir { margin-bottom: 18px; }
+.elegir {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-bottom: 24px;
+}
+
+/* ---------- Texto bíblico ---------- */
+.lectura { outline: none; }
+.lectura h2 {
+  font: 600 clamp(32px, 6vw, 46px)/1.05 Literata, Georgia, serif;
+  margin: 8px 0 4px; color: var(--vino);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .lectura h2 { color: var(--oro); } }
+:root[data-theme=dark] .lectura h2 { color: var(--oro); }
+.version { color: var(--suave); margin: 0 0 18px; font-size: 15px; }
+
+.versiculos { list-style: none; padding: 0; margin: 0; }
+.versiculos li { margin: 0; }
+/* Cada versículo es un botón: al tocarlo se abren sus opciones.
+   Lo pintamos para que parezca texto normal. */
+.versiculos button {
+  display: block; width: 100%; text-align: start;
+  background: none; border: 0; border-radius: 6px;
+  padding: 6px 8px; margin: 0 -8px; width: calc(100% + 16px);
+  font: 400 var(--letra)/1.7 Literata, Georgia, serif;
+}
+.versiculos button:hover { background: var(--panel); }
+.versiculos .num { color: var(--oro); font: 600 0.65em Inter, sans-serif; vertical-align: 0.45em; margin-inline-end: 4px; }
+.versiculos .marca-nota, .versiculos .marca-etq {
+  font: 600 13px Inter, sans-serif; color: var(--suave); margin-inline-start: 6px;
+}
+.c-amarillo .txt { background: var(--amarillo); }
+.c-verde .txt { background: var(--verde); }
+.c-azul .txt { background: var(--azul); }
+.c-rosa .txt { background: var(--rosa); }
+.versiculos .txt { border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.destacado { animation: destello 1.6s ease-out; }
+@keyframes destello { from { background: var(--amarillo); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .destacado { animation: none; } }
+
+.pasar { display: flex; justify-content: space-between; gap: 8px; margin-top: 28px; flex-wrap: wrap; }
+.ajustes { margin-top: 28px; border-top: 1px solid var(--linea); padding-top: 14px; }
+.ajustes summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+
+/* ---------- Mis marcas ---------- */
+#vista-marcas h2 { font: 600 clamp(32px, 6vw, 46px)/1.05 Literata, Georgia, serif; margin: 8px 0 18px; }
+.filtro { max-width: 360px; }
+.lista-marcas { list-style: none; padding: 0; margin: 16px 0 0; }
+.lista-marcas li { border-top: 1px solid var(--linea); }
+.lista-marcas button {
+  display: block; width: 100%; text-align: start; background: none; border: 0; border-radius: 0;
+  padding: 14px 0;
+}
+.lista-marcas .ref { font-weight: 600; display: block; }
+.lista-marcas .extracto { display: block; font-family: Literata, Georgia, serif; }
+.lista-marcas .detalle { display: block; color: var(--suave); font-size: 15px; margin-top: 4px; }
+
+/* ---------- Ventana del versículo ---------- */
+dialog {
+  width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px);
+  border: 0; border-radius: 16px; padding: 20px; background: var(--fondo); color: var(--tinta);
+}
+dialog::backdrop { background: rgba(20, 8, 10, .55); }
+dialog h2 { font: 600 28px/1.1 Literata, Georgia, serif; margin: 0 0 8px; color: var(--vino); }
+:root[data-theme=dark] dialog h2 { color: var(--oro); }
+.dlg-texto { font: 400 18px/1.6 Literata, Georgia, serif; margin: 0 0 16px; }
+fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+textarea { margin-bottom: 16px; resize: vertical; }
+.colores { display: flex; flex-wrap: wrap; gap: 6px; }
+.colores label {
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 400;
+  min-height: 44px; padding: 6px 12px; border: 1px solid var(--linea); border-radius: 999px; margin: 0;
+}
+.colores input { width: 20px; height: 20px; margin: 0; accent-color: var(--vino); }
+.muestra { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--linea); }
+.etiquetas { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.etiquetas button { border-radius: 999px; min-height: 40px; }
+.acciones { margin-top: 8px; }

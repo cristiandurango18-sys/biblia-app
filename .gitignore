@@ -1,0 +1,10 @@
+# Módulos de e-Sword y otros textos con derechos de autor:
+# NUNCA se suben al repositorio (se cargan en el propio dispositivo).
+*.bblx
+*.bbl
+*.bbli
+*.dctx
+*.cmtx
+*.topx
+privado/
+.DS_Store
