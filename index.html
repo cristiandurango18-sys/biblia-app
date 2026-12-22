@@ -48,6 +48,10 @@
     </form>
 
     <div class="elegir">
+      <div class="todo-ancho">
+        <label for="sel-version">Versión</label>
+        <select id="sel-version"></select>
+      </div>
       <div>
         <label for="sel-libro">Libro</label>
         <select id="sel-libro"></select>
@@ -91,6 +95,14 @@
         <button type="button" id="btn-menos">Letra más pequeña</button>
         <button type="button" id="btn-mas">Letra más grande</button>
       </div>
+
+      <h3>Versiones de la Biblia</h3>
+      <p class="ayuda">Añade versiones desde un módulo de e-Sword (archivos .bbli o .bblx). Se guardan solo en este dispositivo y no se suben a internet.</p>
+      <ul id="lista-versiones" class="lista-versiones"></ul>
+      <!-- Un botón normal abre el selector de archivos (el campo real está oculto) -->
+      <button type="button" id="btn-anadir-version" class="principal">Añadir versión desde un archivo</button>
+      <input type="file" id="archivo-version" hidden>
+      <p id="estado-importar" class="ayuda" aria-live="polite"></p>
 
       <h3>Cómo marcar</h3>
       <p class="ayuda">Toca dos veces un versículo para seleccionarlo. Puedes seleccionar varios. Después toca "Marcar", abajo, para subrayar, poner etiquetas o, si es uno solo, escribir una nota. También puedes usar "Seleccionar rango" o escribir un rango como "Juan 3:16-18".</p>
@@ -215,6 +227,7 @@
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
 <script src="libros.js"></script>
+<script src="modulos.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

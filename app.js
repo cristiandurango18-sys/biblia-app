@@ -40,7 +40,9 @@ const claveVersiculo = (l, c, v) => `${l}.${c}.${v}`;
 
 const COLORES = ["amarillo", "verde", "azul", "rosa", "morado", "naranja"];
 
-let biblia = null;                 // el texto, cuando termine de cargar
+let biblia = null;                 // la versión que se está leyendo
+let rv1909 = null;                 // la versión que viene con la app
+let versionId = almacen.leer("version", "rv1909");
 let pos = almacen.leer("posicion", { libro: 43, capitulo: 1 });
 let letra = almacen.leer("letra", 19);
 // Ajustes: dónde se dice "Marcado: …" y si suena un aviso
@@ -78,7 +80,10 @@ async function cargarBiblia() {
     titulo.textContent = `Cargando la Biblia… ${(recibido / 1e6).toFixed(1)} MB`;
   }
   const texto = await new Blob(trozos).text();
-  return JSON.parse(texto);
+  const datos = JSON.parse(texto);
+  datos.id = "rv1909";
+  datos.abrev = "RV1909";
+  return datos;
 }
 
 // ---------------------------------------------------------------------
@@ -121,7 +126,13 @@ function describirMarca(m) {
   return partes.length ? `Marcado: ${partes.join(", ")}.` : "";
 }
 
+// "SEÑOR" en mayúsculas lo escribimos "Señor" en versalitas: se ve
+// igual de especial, pero VoiceOver lo lee como palabra y no letra a letra
+const versalitas = (html) => html.replace(/(^|[^\p{L}])(\p{Lu})(\p{Lu}{2,})(?=[^\p{L}]|$)/gu,
+  (_, antes, primera, resto) => `${antes}<span class="vs">${primera}${resto.toLowerCase()}</span>`);
+
 function htmlVersiculo(v, texto) {
+  if (texto == null) return "";   // versículo que esta versión no incluye
   const m = marcas[claveVersiculo(pos.libro, pos.capitulo, v)];
   // Con "Leer marcas: no" el versículo se lee y se ve limpio
   const detalles = ajustes.detalles !== false;
@@ -139,7 +150,7 @@ function htmlVersiculo(v, texto) {
   return `<li class="${clases}">
     <div tabindex="0" class="vers" data-v="${v}" id="v-${v}"${desc ? ' data-marcado=""' : ""}>
       <span class="solo-lector sel-aviso">${elegido ? "Seleccionado. " : ""}</span>${alPrincipio ? aviso : ""}<span class="num">${v}</span>
-      <span class="txt">${esc(texto)}</span>${
+      <span class="txt">${versalitas(esc(texto))}</span>${
         visibles.length ? `<span class="marca-nota" aria-hidden="true">· ${esc(visibles.join(" · "))}</span>` : ""
       }${alPrincipio ? "" : " " + aviso}
     </div>
@@ -381,7 +392,7 @@ function abrirVersiculo(libro, capitulo, versiculo, origen) {
 
   $("dlg-titulo").textContent = referencia(libro, capitulo, versiculo);
   $("dlg-titulo").setAttribute("aria-label", referenciaHablada(libro, capitulo, versiculo));
-  $("dlg-texto").textContent = biblia.libros[libro - 1][capitulo - 1][versiculo - 1];
+  $("dlg-texto").textContent = biblia.libros[libro - 1][capitulo - 1][versiculo - 1] || "Este versículo no está en esta versión.";
 
   $("dlg-colores").innerHTML = ["", ...COLORES].map((c) => `
     <label><input type="radio" name="color" value="${c}" ${(m.color || "") === c ? "checked" : ""}>
@@ -459,7 +470,7 @@ $("dlg-sugeridas").addEventListener("click", (e) => {
 
 $("dlg-copiar").addEventListener("click", async () => {
   const { libro, capitulo, versiculo } = abierto;
-  const texto = `${biblia.libros[libro - 1][capitulo - 1][versiculo - 1]} (${referencia(libro, capitulo, versiculo)}, RV1909)`;
+  const texto = `${biblia.libros[libro - 1][capitulo - 1][versiculo - 1]} (${referencia(libro, capitulo, versiculo)}, ${biblia.abrev})`;
   try {
     await navigator.clipboard.writeText(texto);
     avisar("Versículo copiado");
@@ -772,7 +783,7 @@ const plural = (n, uno, varios) => (n === 1 ? uno : `${n} ${varios}`);
 
 // Un elemento de lista: al tocarlo se va al versículo
 function htmlElemento({ l, c, v, m }, principal) {
-  const texto = biblia.libros[l - 1][c - 1][v - 1];
+  const texto = biblia.libros[l - 1]?.[c - 1]?.[v - 1] || "(No está en esta versión)";
   const extracto = texto.length > 160 ? texto.slice(0, 160) + "…" : texto;
   return `<li class="${m.color ? "c-" + m.color : ""}"><button type="button" data-ir="${l}.${c}.${v}">
     <span class="ref" aria-label="${esc(referenciaHablada(l, c, v))}">${esc(referencia(l, c, v))}</span>
@@ -880,20 +891,93 @@ addEventListener("claude:export", (e) => {
 });
 
 // ---------------------------------------------------------------------
+// VERSIONES DE LA BIBLIA
+// La RV1909 viene con la app. Las demás (RVR1960, NTV…) se añaden desde
+// un archivo de e-Sword y se guardan solo en este dispositivo.
+// ---------------------------------------------------------------------
+function rellenarVersiones() {
+  const versiones = [{ id: "rv1909", nombre: "Reina-Valera 1909" }, ...Modulos.lista()];
+  $("sel-version").innerHTML = versiones.map((v) =>
+    `<option value="${esc(v.id)}">${esc(v.nombre)}</option>`).join("");
+  $("sel-version").value = versionId;
+  // Lista en Ajustes, con botón para quitar cada una
+  const propias = Modulos.lista();
+  $("lista-versiones").innerHTML = propias.length
+    ? propias.map((v) => `<li><span>${esc(v.nombre)}</span>
+        <button type="button" data-quitar-version="${esc(v.id)}" aria-label="Quitar ${esc(v.nombre)}">Quitar</button></li>`).join("")
+    : `<li class="ayuda">Todavía no has añadido ninguna.</li>`;
+}
+
+async function usarVersion(id, { enfocar = false } = {}) {
+  let nueva = null;
+  if (id !== "rv1909") {
+    try { nueva = await Modulos.leer(id); } catch {}
+  }
+  if (!nueva) {
+    if (!rv1909) rv1909 = await cargarBiblia();
+    nueva = rv1909;
+  }
+  biblia = nueva;
+  versionId = biblia.id;
+  almacen.guardar("version", versionId);
+  $("version").textContent = biblia.nombre;
+  // Por si esta versión tiene otro número de capítulos
+  if (!biblia.libros[pos.libro - 1]?.[pos.capitulo - 1]) {
+    pos = { libro: pos.libro, capitulo: Math.min(pos.capitulo, biblia.libros[pos.libro - 1].length) };
+  }
+  rellenarVersiones();
+  seleccion = new Set();
+  actualizarBarra();
+  mostrarCapitulo({ enfocar });
+  if (vistaActual !== "leer") pintarVista(vistaActual);
+}
+
+$("sel-version").addEventListener("change", async (e) => {
+  await usarVersion(e.target.value);
+  avisar(biblia.nombre);
+});
+
+$("btn-anadir-version").addEventListener("click", () => $("archivo-version").click());
+$("archivo-version").addEventListener("change", async (e) => {
+  const archivo = e.target.files[0];
+  e.target.value = "";
+  if (!archivo) return;
+  const estado = $("estado-importar");
+  try {
+    const v = await Modulos.importar(archivo, (t) => { estado.textContent = t; });
+    estado.textContent = `${v.nombre} añadida.`;
+    avisar(`${v.nombre} añadida`);
+    await usarVersion(v.id);
+  } catch (err) {
+    estado.textContent = err.message || "No se pudo añadir la versión.";
+    avisar(estado.textContent);
+  }
+});
+
+$("lista-versiones").addEventListener("click", async (e) => {
+  const id = e.target.closest("[data-quitar-version]")?.dataset.quitarVersion;
+  if (!id) return;
+  const nombre = Modulos.lista().find((v) => v.id === id)?.nombre || "";
+  await Modulos.quitar(id);
+  if (versionId === id) await usarVersion("rv1909");
+  else rellenarVersiones();
+  $("estado-importar").textContent = `${nombre} quitada.`;
+  avisar(`${nombre} quitada`);
+  $("btn-anadir-version").focus();
+});
+
+// ---------------------------------------------------------------------
 // 7. ARRANQUE
 // ---------------------------------------------------------------------
 async function arrancar() {
   aplicarLetra();
   rellenarSelectores();
   try {
-    biblia = await cargarBiblia();
+    await usarVersion(versionId);
   } catch (err) {
     $("titulo-capitulo").textContent = "No se pudo cargar la Biblia. Comprueba la conexión y vuelve a abrir la app.";
     return;
   }
-  $("version").textContent = biblia.nombre;
-  if (!biblia.libros[pos.libro - 1]?.[pos.capitulo - 1]) pos = { libro: 43, capitulo: 1 };
-  mostrarCapitulo({ enfocar: false });
   vistaDesdeDireccion();
 }
 arrancar();

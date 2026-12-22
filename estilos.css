@@ -267,3 +267,10 @@ textarea { margin-bottom: 16px; resize: vertical; }
 .barra-seleccion[hidden], .pasar[hidden] { display: none; }
 
 .btn-detalles { margin: 0 0 16px; }
+
+/* Versiones */
+.todo-ancho { grid-column: 1 / -1; }
+.vs { font-variant: small-caps; }
+.lista-versiones { list-style: none; padding: 0; margin: 0 0 12px; }
+.lista-versiones li { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  border-top: 1px solid var(--linea); padding: 6px 0; }
