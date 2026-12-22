@@ -7,7 +7,7 @@
 //   3. Mostrar un capítulo
 //   4. Ir a un pasaje
 //   5. La ventana de un versículo (subrayado, nota, etiquetas)
-//   6. La vista "Mis marcas"
+//   6. Las secciones Notas, Subrayados y Etiquetas
 //   7. Arranque
 // =====================================================================
 {
@@ -38,7 +38,7 @@ let marcas = almacen.leer("marcas", {});
 const guardarMarcas = () => almacen.guardar("marcas", marcas);
 const claveVersiculo = (l, c, v) => `${l}.${c}.${v}`;
 
-const COLORES = ["amarillo", "verde", "azul", "rosa"];
+const COLORES = ["amarillo", "verde", "azul", "rosa", "morado", "naranja"];
 
 let biblia = null;                 // el texto, cuando termine de cargar
 let pos = almacen.leer("posicion", { libro: 43, capitulo: 1 });
@@ -164,7 +164,7 @@ function irA(libro, capitulo, versiculo = null) {
   const nVers = biblia.libros[libro - 1][capitulo - 1].length;
   if (versiculo) versiculo = Math.min(Math.max(1, versiculo), nVers);
   pos = { libro, capitulo };
-  mostrarVista("leer", false);
+  if (vistaActual !== "leer") mostrarVista("leer", false);
   mostrarCapitulo({ versiculo });
 }
 
@@ -218,10 +218,11 @@ $("btn-mas").addEventListener("click", () => {
 
 // ---------------------------------------------------------------------
 // 5. LA VENTANA DE UN VERSÍCULO
+// Todo se guarda en el momento: no hay botón "Guardar" que se pueda
+// quedar fuera de la pantalla en un iPhone pequeño.
 // ---------------------------------------------------------------------
 const dialogo = $("dialogo");
 let abierto = null;        // { libro, capitulo, versiculo }
-let borrador = null;       // copia de la marca mientras se edita
 let botonOrigen = null;    // para devolver el foco al cerrar
 
 $("versiculos").addEventListener("click", (e) => {
@@ -229,43 +230,79 @@ $("versiculos").addEventListener("click", (e) => {
   if (b) abrirVersiculo(pos.libro, pos.capitulo, +b.dataset.v, b);
 });
 
+// La marca del versículo abierto (o una vacía)
+function marcaAbierta() {
+  const { libro, capitulo, versiculo } = abierto;
+  return marcas[claveVersiculo(libro, capitulo, versiculo)] ||
+    { color: "", nota: "", etiquetas: [] };
+}
+
+// Guarda la marca del versículo abierto; si queda vacía, la borra
+function guardarMarcaAbierta(m) {
+  const { libro, capitulo, versiculo } = abierto;
+  const clave = claveVersiculo(libro, capitulo, versiculo);
+  if (!m.color && !m.nota && !m.etiquetas.length) delete marcas[clave];
+  else marcas[clave] = { ...m, fecha: Date.now() };
+  guardarMarcas();
+}
+
 function todasLasEtiquetas() {
   const cuenta = {};
   for (const m of Object.values(marcas)) {
     for (const t of m.etiquetas || []) cuenta[t] = (cuenta[t] || 0) + 1;
   }
-  return Object.keys(cuenta).sort((a, b) => a.localeCompare(b, "es"));
+  return cuenta;
 }
+const nombresEtiquetas = () =>
+  Object.keys(todasLasEtiquetas()).sort((a, b) => a.localeCompare(b, "es"));
+
+const mayus = (c) => c[0].toUpperCase() + c.slice(1);
 
 function abrirVersiculo(libro, capitulo, versiculo, origen) {
   abierto = { libro, capitulo, versiculo };
   botonOrigen = origen;
-  const m = marcas[claveVersiculo(libro, capitulo, versiculo)] || {};
-  borrador = { color: m.color || "", nota: m.nota || "", etiquetas: [...(m.etiquetas || [])] };
+  const m = marcaAbierta();
 
   $("dlg-titulo").textContent = referencia(libro, capitulo, versiculo);
   $("dlg-titulo").setAttribute("aria-label", referenciaHablada(libro, capitulo, versiculo));
   $("dlg-texto").textContent = biblia.libros[libro - 1][capitulo - 1][versiculo - 1];
 
   $("dlg-colores").innerHTML = ["", ...COLORES].map((c) => `
-    <label><input type="radio" name="color" value="${c}" ${borrador.color === c ? "checked" : ""}>
+    <label><input type="radio" name="color" value="${c}" ${(m.color || "") === c ? "checked" : ""}>
     ${c ? `<span class="muestra" style="background:var(--${c})" aria-hidden="true"></span>` : ""}
-    ${c ? c[0].toUpperCase() + c.slice(1) : "Sin subrayar"}</label>`).join("");
+    ${c ? mayus(c) : "Sin subrayar"}</label>`).join("");
 
-  $("dlg-nota").value = borrador.nota;
+  $("dlg-nota").value = m.nota || "";
   $("dlg-nueva").value = "";
   pintarEtiquetas();
-  // iPhones con iOS anterior al 15.4 no tienen showModal: usamos show()
   if (dialogo.showModal) dialogo.showModal(); else dialogo.setAttribute("open", "");
+  dialogo.scrollTop = 0;
   $("dlg-titulo").focus();
 }
 
+// Subrayado: se guarda al elegir el color
+$("dlg-colores").addEventListener("change", (e) => {
+  const m = marcaAbierta();
+  m.color = e.target.value;
+  guardarMarcaAbierta(m);
+  avisar(m.color ? `Subrayado en ${m.color}` : "Subrayado quitado");
+});
+
+// Nota: se guarda mientras se escribe
+$("dlg-nota").addEventListener("input", (e) => {
+  const m = marcaAbierta();
+  m.nota = e.target.value.trim();
+  guardarMarcaAbierta(m);
+});
+$("dlg-nota").addEventListener("change", () => avisar("Nota guardada"));
+
 function pintarEtiquetas() {
-  $("dlg-etiquetas").innerHTML = borrador.etiquetas.length
-    ? borrador.etiquetas.map((t) =>
+  const actuales = marcaAbierta().etiquetas;
+  $("dlg-etiquetas").innerHTML = actuales.length
+    ? actuales.map((t) =>
         `<li><button type="button" data-quitar="${esc(t)}" aria-label="Quitar etiqueta ${esc(t)}">${esc(t)} ✕</button></li>`).join("")
     : `<li class="ayuda">Sin etiquetas.</li>`;
-  const sugeridas = todasLasEtiquetas().filter((t) => !borrador.etiquetas.includes(t));
+  const sugeridas = nombresEtiquetas().filter((t) => !actuales.includes(t));
   $("dlg-sugeridas-caja").hidden = !sugeridas.length;
   $("dlg-sugeridas").innerHTML = sugeridas.map((t) =>
     `<li><button type="button" data-poner="${esc(t)}" aria-label="Añadir etiqueta ${esc(t)}">+ ${esc(t)}</button></li>`).join("");
@@ -274,7 +311,9 @@ function pintarEtiquetas() {
 function anadirEtiqueta(t) {
   t = t.trim().toLowerCase();
   if (!t) return;
-  if (!borrador.etiquetas.includes(t)) borrador.etiquetas.push(t);
+  const m = marcaAbierta();
+  if (!m.etiquetas.includes(t)) m.etiquetas = [...m.etiquetas, t];
+  guardarMarcaAbierta(m);
   pintarEtiquetas();
   avisar(`Etiqueta ${t} añadida`);
 }
@@ -290,7 +329,9 @@ $("dlg-nueva").addEventListener("keydown", (e) => {
 $("dlg-etiquetas").addEventListener("click", (e) => {
   const t = e.target.closest("[data-quitar]")?.dataset.quitar;
   if (!t) return;
-  borrador.etiquetas = borrador.etiquetas.filter((x) => x !== t);
+  const m = marcaAbierta();
+  m.etiquetas = m.etiquetas.filter((x) => x !== t);
+  guardarMarcaAbierta(m);
   pintarEtiquetas();
   avisar(`Etiqueta ${t} quitada`);
   $("dlg-nueva").focus();
@@ -300,25 +341,6 @@ $("dlg-sugeridas").addEventListener("click", (e) => {
   if (!t) return;
   anadirEtiqueta(t);
   $("dlg-nueva").focus();
-});
-
-$("dlg-guardar").addEventListener("click", () => {
-  const { libro, capitulo, versiculo } = abierto;
-  const clave = claveVersiculo(libro, capitulo, versiculo);
-  const color = dialogo.querySelector("input[name=color]:checked")?.value || "";
-  const nota = $("dlg-nota").value.trim();
-  const etiquetas = borrador.etiquetas;
-  if (!color && !nota && !etiquetas.length) delete marcas[clave];
-  else marcas[clave] = { color, nota, etiquetas, fecha: Date.now() };
-  guardarMarcas();
-  cerrarVersiculo();
-  // Volvemos a pintar el capítulo para que se vea (y se oiga) el cambio
-  if (pos.libro === libro && pos.capitulo === capitulo) {
-    mostrarCapitulo({ enfocar: false });
-    $("v-" + versiculo)?.focus();
-  }
-  if (!$("vista-marcas").hidden) pintarMarcas();
-  avisar("Cambios guardados");
 });
 
 $("dlg-copiar").addEventListener("click", async () => {
@@ -332,98 +354,180 @@ $("dlg-copiar").addEventListener("click", async () => {
   }
 });
 
-// Que pulsar Intro dentro de la ventana no la cierre sin guardar
+// Que pulsar Intro dentro de la ventana no haga cosas raras
 $("form-versiculo").addEventListener("submit", (e) => e.preventDefault());
-$("dlg-cancelar").addEventListener("click", cerrarVersiculo);
-dialogo.addEventListener("close", () => {
-  if (botonOrigen && document.contains(botonOrigen)) botonOrigen.focus();
-});
+$("dlg-cerrar").addEventListener("click", cerrarVersiculo);
 
 function cerrarVersiculo() {
   if (dialogo.close) dialogo.close();
-  else { dialogo.removeAttribute("open"); botonOrigen?.focus(); }
+  else { dialogo.removeAttribute("open"); despuesDeCerrar(); }
 }
+dialogo.addEventListener("close", despuesDeCerrar);
 
-// ---------------------------------------------------------------------
-// 6. LA VISTA "MIS MARCAS"
-// ---------------------------------------------------------------------
-function mostrarVista(cual, enfocar = true) {
-  const leer = cual === "leer";
-  $("vista-leer").hidden = !leer;
-  $("vista-marcas").hidden = leer;
-  $("btn-leer").toggleAttribute("aria-current", leer);
-  $("btn-marcas").toggleAttribute("aria-current", !leer);
-  if (leer) $("btn-leer").setAttribute("aria-current", "page");
-  else $("btn-marcas").setAttribute("aria-current", "page");
-  if (!leer) {
-    rellenarFiltro();
-    pintarMarcas();
-    if (enfocar) $("titulo-marcas").focus();
-  } else if (enfocar && biblia) {
-    $("titulo-capitulo").focus();
+// Al cerrar: repintamos lo que se ve para que refleje los cambios
+function despuesDeCerrar() {
+  if (!abierto) return;
+  const { libro, capitulo, versiculo } = abierto;
+  if (vistaActual === "leer" && pos.libro === libro && pos.capitulo === capitulo) {
+    mostrarCapitulo({ enfocar: false });
+    $("v-" + versiculo)?.focus();
+  } else if (vistaActual !== "leer") {
+    pintarVista(vistaActual);
+    botonOrigen && document.contains(botonOrigen) && botonOrigen.focus();
   }
 }
-$("btn-leer").addEventListener("click", () => mostrarVista("leer"));
-$("btn-marcas").addEventListener("click", () => mostrarVista("marcas"));
 
-function rellenarFiltro() {
-  const sel = $("sel-filtro");
-  const actual = sel.value || "todo";
-  const opciones = [
-    ["todo", "Todo"],
-    ["notas", "Notas"],
-    ["subrayados", "Subrayados"],
-    ...todasLasEtiquetas().map((t) => ["etq:" + t, "Etiqueta: " + t]),
-  ];
-  sel.innerHTML = opciones.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
-  sel.value = opciones.some(([v]) => v === actual) ? actual : "todo";
+// ---------------------------------------------------------------------
+// 6. LAS SECCIONES: NOTAS, SUBRAYADOS Y ETIQUETAS
+// Cada sección tiene su dirección (#notas, #subrayados, #etiquetas),
+// así funcionan también los botones de atrás y adelante.
+// ---------------------------------------------------------------------
+const VISTAS = ["leer", "notas", "subrayados", "etiquetas"];
+let vistaActual = "leer";
+
+function mostrarVista(cual, enfocar = true) {
+  vistaActual = cual;
+  for (const v of VISTAS) {
+    $("vista-" + v).hidden = v !== cual;
+    const enlace = $("nav-" + v);
+    if (v === cual) enlace.setAttribute("aria-current", "page");
+    else enlace.removeAttribute("aria-current");
+  }
+  if (location.hash.slice(1) !== cual && !(cual === "leer" && !location.hash)) {
+    history.replaceState(null, "", "#" + cual);
+  }
+  if (cual !== "leer") pintarVista(cual);
+  if (!enfocar) return;
+  if (cual === "leer") { if (biblia) $("titulo-capitulo").focus(); }
+  else $("titulo-" + cual).focus();
+  window.scrollTo(0, 0);
 }
-$("sel-filtro").addEventListener("change", pintarMarcas);
 
-function pintarMarcas() {
-  const filtro = $("sel-filtro").value || "todo";
-  // Ordenadas en el orden de la Biblia
-  const lista = Object.entries(marcas)
+function vistaDesdeDireccion() {
+  const h = location.hash.slice(1);
+  mostrarVista(VISTAS.includes(h) ? h : "leer");
+}
+addEventListener("hashchange", vistaDesdeDireccion);
+
+function pintarVista(cual) {
+  if (!biblia) return;
+  if (cual === "notas") pintarNotas();
+  if (cual === "subrayados") pintarSubrayados();
+  if (cual === "etiquetas") pintarEtiquetasVista();
+}
+
+// Todas las marcas como lista, en el orden de la Biblia
+function listaMarcas(filtro) {
+  return Object.entries(marcas)
     .map(([clave, m]) => {
       const [l, c, v] = clave.split(".").map(Number);
       return { l, c, v, m };
     })
-    .filter(({ m }) =>
-      filtro === "todo" ||
-      (filtro === "notas" && m.nota) ||
-      (filtro === "subrayados" && m.color) ||
-      (filtro.startsWith("etq:") && m.etiquetas?.includes(filtro.slice(4))))
+    .filter(({ m }) => filtro(m))
     .sort((a, b) => a.l - b.l || a.c - b.c || a.v - b.v);
-
-  $("resumen-marcas").textContent = lista.length
-    ? `${lista.length} ${lista.length === 1 ? "versículo" : "versículos"}.`
-    : "Todavía no hay nada aquí. En el modo Leer, toca un versículo para subrayarlo, escribir una nota o ponerle etiquetas.";
-
-  $("lista-marcas").innerHTML = lista.map(({ l, c, v, m }) => {
-    const texto = biblia ? biblia.libros[l - 1][c - 1][v - 1] : "";
-    const extracto = texto.length > 140 ? texto.slice(0, 140) + "…" : texto;
-    const detalles = [];
-    if (m.nota) detalles.push("Nota: " + m.nota);
-    if (m.color) detalles.push("Subrayado en " + m.color);
-    if (m.etiquetas?.length) detalles.push("Etiquetas: " + m.etiquetas.join(", "));
-    return `<li><button type="button" data-ir="${l}.${c}.${v}">
-      <span class="ref" aria-label="${esc(referenciaHablada(l, c, v))}">${esc(referencia(l, c, v))}</span>
-      <span class="extracto">${esc(extracto)}</span>
-      <span class="detalle">${esc(detalles.join(". "))}</span>
-    </button></li>`;
-  }).join("");
 }
 
-$("lista-marcas").addEventListener("click", (e) => {
-  const d = e.target.closest("[data-ir]")?.dataset.ir;
-  if (!d) return;
-  const [l, c, v] = d.split(".").map(Number);
-  irA(l, c, v);
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+// Un elemento de lista: al tocarlo se va al versículo
+function htmlElemento({ l, c, v, m }, principal) {
+  const texto = biblia.libros[l - 1][c - 1][v - 1];
+  const extracto = texto.length > 160 ? texto.slice(0, 160) + "…" : texto;
+  return `<li class="${m.color ? "c-" + m.color : ""}"><button type="button" data-ir="${l}.${c}.${v}">
+    <span class="ref" aria-label="${esc(referenciaHablada(l, c, v))}">${esc(referencia(l, c, v))}</span>
+    ${principal ? `<span class="principal-txt">${esc(principal)}</span>` : ""}
+    <span class="extracto"><span class="txt">${esc(extracto)}</span></span>
+  </button></li>`;
+}
+
+// --- Notas ---
+function pintarNotas() {
+  let lista = listaMarcas((m) => m.nota);
+  if ($("sel-orden-notas").value === "recientes") {
+    lista = lista.sort((a, b) => (b.m.fecha || 0) - (a.m.fecha || 0));
+  }
+  $("resumen-notas").textContent = lista.length
+    ? plural(lista.length, "nota", "notas") + ". Toca una para ir al versículo."
+    : "Todavía no tienes notas. En Leer, toca un versículo y escribe en el campo Nota.";
+  $("lista-notas").innerHTML = lista.map((x) => htmlElemento(x, "Nota: " + x.m.nota)).join("");
+}
+$("sel-orden-notas").addEventListener("change", pintarNotas);
+
+// --- Subrayados, agrupados por color ---
+function pintarSubrayados() {
+  const sel = $("sel-color");
+  const elegido = sel.value || "todos";
+  const lista = listaMarcas((m) => m.color);
+  const porColor = Object.fromEntries(COLORES.map((c) => [c, lista.filter((x) => x.m.color === c)]));
+  sel.innerHTML = [`<option value="todos">Todos los colores (${lista.length})</option>`,
+    ...COLORES.map((c) => `<option value="${c}">${mayus(c)} (${porColor[c].length})</option>`)].join("");
+  sel.value = elegido;
+
+  $("resumen-subrayados").textContent = lista.length
+    ? plural(lista.length, "versículo subrayado", "versículos subrayados") + "."
+    : "Todavía no has subrayado nada. En Leer, toca un versículo y elige un color.";
+
+  const colores = elegido === "todos" ? COLORES : [elegido];
+  $("grupos-subrayados").innerHTML = colores
+    .filter((c) => porColor[c].length || elegido !== "todos")
+    .map((c) => `<section aria-labelledby="h-${c}">
+      <h3 id="h-${c}"><span class="muestra" style="background:var(--${c})" aria-hidden="true"></span>
+        ${mayus(c)}, ${plural(porColor[c].length, "versículo", "versículos")}</h3>
+      <ul class="lista-marcas">${porColor[c].map((x) => htmlElemento(x)).join("") ||
+        `<li class="ayuda">Ningún versículo en ${c}.</li>`}</ul>
+    </section>`).join("");
+}
+$("sel-color").addEventListener("change", pintarSubrayados);
+
+// --- Etiquetas ---
+let etiquetaAbierta = null;
+
+function pintarEtiquetasVista() {
+  const cuenta = todasLasEtiquetas();
+  const nombres = nombresEtiquetas();
+  if (etiquetaAbierta && !cuenta[etiquetaAbierta]) etiquetaAbierta = null;
+
+  $("resumen-etiquetas").textContent = nombres.length
+    ? (etiquetaAbierta ? "" : plural(nombres.length, "etiqueta", "etiquetas") + ". Toca una para ver sus versículos.")
+    : "Todavía no tienes etiquetas. En Leer, toca un versículo y añade una etiqueta.";
+  $("lista-etiquetas").hidden = !!etiquetaAbierta;
+  $("lista-etiquetas").innerHTML = nombres.map((t) =>
+    `<li><button type="button" data-etq="${esc(t)}">${esc(t)} <span class="cuenta">${plural(cuenta[t], "versículo", "versículos")}</span></button></li>`).join("");
+
+  $("caja-etiqueta").hidden = !etiquetaAbierta;
+  if (etiquetaAbierta) {
+    const lista = listaMarcas((m) => m.etiquetas?.includes(etiquetaAbierta));
+    $("titulo-etiqueta").textContent = `${etiquetaAbierta}, ${plural(lista.length, "versículo", "versículos")}`;
+    $("lista-etiqueta").innerHTML = lista.map((x) => htmlElemento(x, x.m.nota ? "Nota: " + x.m.nota : "")).join("");
+  }
+}
+$("lista-etiquetas").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-etq]")?.dataset.etq;
+  if (!t) return;
+  etiquetaAbierta = t;
+  pintarEtiquetasVista();
+  $("titulo-etiqueta").focus();
 });
+$("btn-todas-etiquetas").addEventListener("click", () => {
+  const antes = etiquetaAbierta;
+  etiquetaAbierta = null;
+  pintarEtiquetasVista();
+  ($("lista-etiquetas").querySelector(`[data-etq="${CSS.escape(antes)}"]`) || $("titulo-etiquetas")).focus();
+});
+
+// Tocar cualquier versículo de una lista lleva a él
+for (const id of ["lista-notas", "grupos-subrayados", "lista-etiqueta"]) {
+  $(id).addEventListener("click", (e) => {
+    const d = e.target.closest("[data-ir]")?.dataset.ir;
+    if (!d) return;
+    const [l, c, v] = d.split(".").map(Number);
+    irA(l, c, v);
+  });
+}
 
 // Exportar la lista completa si se copia la página como texto
 addEventListener("claude:export", (e) => {
-  e.detail?.setRows?.("#lista-marcas", Object.entries(marcas).map(([k, m]) => {
+  e.detail?.setRows?.("#lista-notas", Object.entries(marcas).map(([k, m]) => {
     const [l, c, v] = k.split(".").map(Number);
     return {
       Pasaje: referencia(l, c, v),
@@ -449,6 +553,7 @@ async function arrancar() {
   $("version").textContent = biblia.nombre;
   if (!biblia.libros[pos.libro - 1]?.[pos.capitulo - 1]) pos = { libro: 43, capitulo: 1 };
   mostrarCapitulo({ enfocar: false });
+  vistaDesdeDireccion();
   avisar(`Listo. ${referenciaHablada(pos.libro, pos.capitulo)}.`);
 }
 arrancar();

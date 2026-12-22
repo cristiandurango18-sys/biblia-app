@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Biblia accesible</title>
-<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y marcar versículos con subrayados, notas y etiquetas. Incluye la Reina-Valera 1909 y una sección para repasar todas las marcas. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
+<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y marcar versículos con subrayados de colores, notas y etiquetas. Incluye la Reina-Valera 1909 y secciones propias para repasar las notas, los subrayados agrupados por color y los versículos de cada etiqueta. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
 <meta name="theme-color" content="#5c1a24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Biblia">
@@ -24,14 +24,16 @@
 <header class="cabecera">
   <h1>Biblia</h1>
   <nav aria-label="Secciones">
-    <button type="button" id="btn-leer" aria-current="page">Leer</button>
-    <button type="button" id="btn-marcas">Mis marcas</button>
+    <a href="#leer" id="nav-leer">Leer</a>
+    <a href="#notas" id="nav-notas">Notas</a>
+    <a href="#subrayados" id="nav-subrayados">Subrayados</a>
+    <a href="#etiquetas" id="nav-etiquetas">Etiquetas</a>
   </nav>
 </header>
 
 <main id="principal">
   <!-- ======== VISTA: LEER ======== -->
-  <section id="vista-leer" aria-label="Leer">
+  <section id="vista-leer" class="vista" aria-label="Leer">
     <form id="form-ir" class="ir" role="search">
       <label for="campo-pasaje">Ir a un pasaje</label>
       <div class="fila">
@@ -73,15 +75,41 @@
     </details>
   </section>
 
-  <!-- ======== VISTA: MIS MARCAS ======== -->
-  <section id="vista-marcas" aria-labelledby="titulo-marcas" hidden>
-    <h2 id="titulo-marcas" tabindex="-1">Mis marcas</h2>
+  <!-- ======== VISTA: NOTAS ======== -->
+  <section id="vista-notas" class="vista" aria-labelledby="titulo-notas" hidden>
+    <h2 id="titulo-notas" tabindex="-1">Notas</h2>
     <div class="filtro">
-      <label for="sel-filtro">Mostrar</label>
-      <select id="sel-filtro"></select>
+      <label for="sel-orden-notas">Ordenar</label>
+      <select id="sel-orden-notas">
+        <option value="biblia">En el orden de la Biblia</option>
+        <option value="recientes">Las más recientes primero</option>
+      </select>
     </div>
-    <p id="resumen-marcas" class="ayuda"></p>
-    <ul id="lista-marcas" class="lista-marcas"></ul>
+    <p id="resumen-notas" class="ayuda"></p>
+    <ul id="lista-notas" class="lista-marcas"></ul>
+  </section>
+
+  <!-- ======== VISTA: SUBRAYADOS ======== -->
+  <section id="vista-subrayados" class="vista" aria-labelledby="titulo-subrayados" hidden>
+    <h2 id="titulo-subrayados" tabindex="-1">Subrayados</h2>
+    <div class="filtro">
+      <label for="sel-color">Color</label>
+      <select id="sel-color"></select>
+    </div>
+    <p id="resumen-subrayados" class="ayuda"></p>
+    <div id="grupos-subrayados"></div>
+  </section>
+
+  <!-- ======== VISTA: ETIQUETAS ======== -->
+  <section id="vista-etiquetas" class="vista" aria-labelledby="titulo-etiquetas" hidden>
+    <h2 id="titulo-etiquetas" tabindex="-1">Etiquetas</h2>
+    <p id="resumen-etiquetas" class="ayuda"></p>
+    <ul id="lista-etiquetas" class="lista-etiquetas"></ul>
+    <div id="caja-etiqueta" hidden>
+      <h3 id="titulo-etiqueta" tabindex="-1"></h3>
+      <button type="button" id="btn-todas-etiquetas">Ver todas las etiquetas</button>
+      <ul id="lista-etiqueta" class="lista-marcas"></ul>
+    </div>
   </section>
 </main>
 
@@ -115,10 +143,10 @@
       </div>
     </fieldset>
 
+    <p class="ayuda">Los cambios se guardan solos.</p>
     <div class="fila acciones">
-      <button type="button" id="dlg-guardar" class="principal">Guardar</button>
+      <button type="button" id="dlg-cerrar" class="principal">Listo</button>
       <button type="button" id="dlg-copiar">Copiar versículo</button>
-      <button type="button" id="dlg-cancelar">Cancelar</button>
     </div>
   </form>
 </dialog>
