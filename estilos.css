@@ -145,15 +145,16 @@ main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
 
 .versiculos { list-style: none; padding: 0; margin: 0; }
 .versiculos li { margin: 0; }
+.versiculos .vers { cursor: pointer; color: inherit; }
 /* Cada versículo es un botón: al tocarlo se abren sus opciones.
    Lo pintamos para que parezca texto normal. */
-.versiculos button {
+.versiculos .vers {
   display: block; width: 100%; text-align: start;
   background: none; border: 0; border-radius: 6px;
   padding: 6px 8px; margin: 0 -8px; width: calc(100% + 16px);
   font: 400 var(--letra)/1.7 Literata, Georgia, serif;
 }
-.versiculos button:hover { background: var(--panel); }
+.versiculos .vers:hover { background: var(--panel); }
 .versiculos .num { color: var(--oro); font: 600 0.65em Inter, sans-serif; vertical-align: 0.45em; margin-inline-end: 4px; }
 .versiculos .marca-nota, .versiculos .marca-etq {
   font: 600 13px Inter, sans-serif; color: var(--suave); margin-inline-start: 6px;
@@ -247,3 +248,20 @@ textarea { margin-bottom: 16px; resize: vertical; }
 .ajustes legend { font-weight: 400; color: var(--suave); }
 .opcion { display: flex; align-items: center; gap: 10px; font-weight: 400; min-height: 44px; margin: 0; }
 .opcion input { width: 22px; height: 22px; margin: 0; accent-color: var(--vino); flex: none; }
+
+/* Modo selección */
+.btn-seleccionar { margin: 0 0 16px; }
+.panel-rango { margin: 0 0 18px; padding: 12px 14px; background: var(--panel); border-radius: 12px; }
+.panel-rango .ayuda { margin: 0 0 10px; }
+.rango { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; align-items: end; }
+.rango button { grid-column: 1 / -1; }
+.versiculos li.elegido .vers { background: var(--panel); outline: 2px solid var(--vino); }
+:root[data-theme=dark] .versiculos li.elegido .vers { outline-color: var(--oro); }
+.versiculos button[aria-pressed] .num::before {
+  content: ""; display: inline-block; width: 14px; height: 14px; margin-inline-end: 6px;
+  border: 2px solid var(--suave); border-radius: 4px; vertical-align: -2px;
+}
+.versiculos button[aria-pressed=true] .num::before { background: var(--vino); border-color: var(--vino); }
+.barra-seleccion { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+.barra-seleccion .cuenta-seleccion { grid-column: 1 / -1; margin: 0; font-weight: 600; }
+.barra-seleccion[hidden], .pasar[hidden] { display: none; }

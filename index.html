@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Biblia accesible</title>
-<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y marcar versículos con subrayados de colores, notas y etiquetas. Incluye la Reina-Valera 1909 y secciones propias para repasar las notas, los subrayados agrupados por color y los versículos de cada etiqueta. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
+<meta name="claude:search" content="Lector de la Biblia pensado para usarse con lector de pantalla como VoiceOver. Permite ir a cualquier pasaje escribiendo o dictando su referencia, leer capítulo a capítulo y marcar versículos, uno a uno o seleccionando varios a la vez, con subrayados de colores, notas y etiquetas. Incluye la Reina-Valera 1909 y secciones propias para repasar las notas, los subrayados agrupados por color y los versículos de cada etiqueta. Parecido a e-Sword o a YouVersion, pero sencillo y sin red social.">
 <meta name="theme-color" content="#5c1a24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Biblia">
@@ -38,7 +38,7 @@
       <label for="campo-pasaje">Ir a un pasaje</label>
       <div class="fila">
         <input id="campo-pasaje" type="text" autocomplete="off" autocapitalize="off"
-               enterkeyhint="go" aria-describedby="ayuda-pasaje">
+               enterkeyhint="go">
         <button type="submit">Ir</button>
       </div>
       <p id="ayuda-pasaje" class="ayuda">Por ejemplo: Juan 3:16, Salmo 23 o primera de Corintios 13.</p>
@@ -58,10 +58,27 @@
     <article id="lectura" class="lectura" tabindex="-1">
       <h2 id="titulo-capitulo" tabindex="-1">Cargando la Biblia…</h2>
       <p id="version" class="version"></p>
+      <button type="button" id="btn-seleccionar" class="btn-seleccionar">Seleccionar varios versículos</button>
+      <!-- Solo se ve en modo selección -->
+      <div id="panel-rango" class="panel-rango" hidden>
+        <p class="ayuda" id="ayuda-seleccion">Toca los versículos para marcarlos o desmarcarlos, o elige un rango:</p>
+        <div class="rango">
+          <div><label for="sel-desde">Desde el versículo</label><select id="sel-desde"></select></div>
+          <div><label for="sel-hasta">Hasta el versículo</label><select id="sel-hasta"></select></div>
+          <button type="button" id="btn-rango">Seleccionar rango</button>
+        </div>
+      </div>
       <ol id="versiculos" class="versiculos"></ol>
     </article>
 
-    <nav class="pasar" aria-label="Cambiar de capítulo">
+    <!-- Barra del modo selección (ocupa el sitio de la de capítulos) -->
+    <div id="barra-seleccion" class="pasar barra-seleccion" role="region" aria-label="Selección" hidden>
+      <p id="cuenta-seleccion" class="cuenta-seleccion" aria-live="polite">Ningún versículo seleccionado</p>
+      <button type="button" id="btn-marcar-varios" class="principal" disabled>Subrayar o etiquetar</button>
+      <button type="button" id="btn-cancelar-seleccion">Cancelar</button>
+    </div>
+
+    <nav class="pasar" id="barra-capitulos" aria-label="Cambiar de capítulo">
       <button type="button" id="btn-anterior">Capítulo anterior</button>
       <button type="button" id="btn-siguiente">Capítulo siguiente</button>
     </nav>
@@ -73,6 +90,9 @@
         <button type="button" id="btn-menos">Letra más pequeña</button>
         <button type="button" id="btn-mas">Letra más grande</button>
       </div>
+
+      <h3>Cómo marcar</h3>
+      <p class="ayuda">Toca dos veces un versículo para subrayarlo, escribir una nota o ponerle etiquetas. Para marcar varios a la vez, usa "Seleccionar varios versículos", debajo del título del capítulo, o escribe un rango como "Juan 3:16-18".</p>
 
       <h3>Versículos marcados</h3>
       <fieldset>
@@ -156,6 +176,35 @@
     <div class="fila acciones">
       <button type="button" id="dlg-cerrar" class="principal">Listo</button>
       <button type="button" id="dlg-copiar">Copiar versículo</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ======== VENTANA PARA VARIOS VERSÍCULOS ======== -->
+<dialog id="dialogo-varios" aria-labelledby="dv-titulo">
+  <form id="form-varios" method="dialog">
+    <h2 id="dv-titulo" tabindex="-1"></h2>
+    <p id="dv-refs" class="ayuda"></p>
+    <fieldset>
+      <legend>Subrayado</legend>
+      <div id="dv-colores" class="colores"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Añadir etiquetas</legend>
+      <ul id="dv-etiquetas" class="etiquetas" aria-live="polite"></ul>
+      <label for="dv-nueva">Nueva etiqueta</label>
+      <div class="fila">
+        <input id="dv-nueva" type="text" autocomplete="off" enterkeyhint="done">
+        <button type="button" id="dv-anadir">Añadir</button>
+      </div>
+      <div id="dv-sugeridas-caja" hidden>
+        <p class="ayuda" id="dv-sugeridas-titulo">Etiquetas que ya usas:</p>
+        <ul id="dv-sugeridas" class="etiquetas" aria-labelledby="dv-sugeridas-titulo"></ul>
+      </div>
+    </fieldset>
+    <div class="fila acciones">
+      <button type="button" id="dv-aplicar" class="principal">Aplicar</button>
+      <button type="button" id="dv-cancelar">Cancelar</button>
     </div>
   </form>
 </dialog>

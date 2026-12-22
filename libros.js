@@ -104,12 +104,14 @@ function interpretarPasaje(texto) {
     .replace(/\s(primera|primero|1ra|1ro|1a|1o|i)\s+(de\s+)?/g, " 1")
     .replace(/\s(segunda|segundo|2da|2do|2a|2o|ii)\s+(de\s+)?/g, " 2")
     .replace(/\s(tercera|tercero|3ra|3ro|3a|3o|iii)\s+(de\s+)?/g, " 3")
-    .replace(/\b(capitulo|cap|versiculo|vers|vs|v)\b\.?/g, " ")
+    .replace(/\b(capitulos?|cap|versiculos?|vers|vs|v|del)\b\.?/g, " ")
+    // Rangos: "16-18", "16 al 18", "16 hasta 18" -> "16 h 18"
+    .replace(/(\d)\s*(?:-|–|—|\bal\b|\bhasta\b|\ba\b)\s*(?=\d)/g, "$1 h ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
   // "1corintios 13 4" -> nombre del libro + números
-  const m = t.match(/^([123]?\s?[a-z][a-z ]*?)\s*(\d+)?(?:\s+(\d+))?$/);
+  const m = t.match(/^([123]?\s?[a-z][a-z ]*?)\s*(\d+)?(?:\s+(\d+))?(?:\s+h\s+(\d+))?$/);
   if (!m) return null;
   const clave = m[1].replace(/\s/g, "");
   const libro = buscarLibro(clave);
@@ -118,6 +120,7 @@ function interpretarPasaje(texto) {
     libro: libro.num,
     capitulo: m[2] ? parseInt(m[2], 10) : 1,
     versiculo: m[3] ? parseInt(m[3], 10) : null,
+    hasta: m[3] && m[4] ? parseInt(m[4], 10) : null,
   };
 }
 
