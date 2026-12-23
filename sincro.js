@@ -18,8 +18,8 @@
 // marcas son la contraseña y las reglas de la base de datos
 // (firebase/reglas.json). Sin ellos, la sincronización no aparece.
 const NUBE = {
-  clave: "",   // "Clave de API web"
-  bd: "",      // "https://….firebasedatabase.app"
+  clave: "AIzaSyBVk2eVD8n77pwDwxC2ESmcByaUsVNoCPo",   // "Clave de API web"
+  bd: "https://biblia-c508d-default-rtdb.europe-west1.firebasedatabase.app",
 };
 
 const Sincro = (() => {
