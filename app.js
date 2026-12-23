@@ -45,7 +45,7 @@ let rv1909 = null;                 // la versión que viene con la app
 let versionId = almacen.leer("version", "rv1909");
 let pos = almacen.leer("posicion", { libro: 43, capitulo: 1 });
 let letra = almacen.leer("letra", 19);
-// Ajustes: dónde se dice "Marcado: …" y si suena un aviso
+// Ajustes: dónde se dice "Subrayado en azul…" y si suena un aviso
 let ajustes = { avisoPosicion: "principio", sonido: true, ...almacen.leer("ajustes", {}) };
 
 // Leer en voz alta un aviso corto sin mover el foco
@@ -89,21 +89,6 @@ async function cargarBiblia() {
 // ---------------------------------------------------------------------
 // 3. MOSTRAR UN CAPÍTULO
 // ---------------------------------------------------------------------
-function rellenarSelectores() {
-  $("sel-libro").innerHTML = LIBROS.map(
-    (l) => `<option value="${l.num}">${l.nombre}</option>`
-  ).join("");
-}
-
-function rellenarCapitulos() {
-  const total = biblia.libros[pos.libro - 1].length;
-  const opciones = [];
-  for (let c = 1; c <= total; c++) {
-    opciones.push(`<option value="${c}">${c}</option>`);
-  }
-  $("sel-capitulo").innerHTML = opciones.join("");
-}
-
 // Escapar texto para meterlo en HTML sin riesgos
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -114,7 +99,7 @@ function enumerar(lista) {
 }
 
 // Lo que VoiceOver dice de un versículo marcado:
-// "Marcado: subrayado en amarillo, con nota, etiquetas amor y fe."
+// "Subrayado en amarillo, con nota, etiquetas amor y fe."
 function describirMarca(m) {
   if (!m) return "";
   const partes = [];
@@ -123,7 +108,7 @@ function describirMarca(m) {
   if (m.etiquetas?.length) {
     partes.push((m.etiquetas.length === 1 ? "etiqueta " : "etiquetas ") + enumerar(m.etiquetas));
   }
-  return partes.length ? `Marcado: ${partes.join(", ")}.` : "";
+  return partes.length ? `${mayus(partes.join(", "))}.` : "";
 }
 
 // "SEÑOR" en mayúsculas lo escribimos "Señor" en versalitas: se ve
@@ -153,10 +138,12 @@ function htmlVersiculo(v, texto) {
   // seleccionar: VoiceOver lo activa directamente al tocar dos veces y dice
   // "seleccionado" él solo (y nada en los que no lo están).
   // En el Mac es texto que se puede enfocar: así VoiceOver lo lee como
-  // texto normal al leer seguido.
+  // texto normal al leer seguido. Con role="text" el versículo es un solo
+  // elemento (no número y texto sueltos), y VoiceOver no pierde el sitio
+  // cuando se añade o se quita "Seleccionado".
   const rol = tactil
     ? `role="option" aria-selected="${elegido}" tabindex="-1"`
-    : `tabindex="0"`;
+    : `role="text" tabindex="0"`;
   const prefijo = !tactil && elegido ? "Seleccionado. " : "";
   return `<li class="${clases}"${tactil ? ' role="presentation"' : ""}>
     <div ${rol} class="vers" data-v="${v}" id="v-${v}"${desc ? ' data-marcado=""' : ""}>
@@ -221,15 +208,18 @@ function mostrarCapitulo({ enfocar = true, versiculo = null } = {}) {
   // VoiceOver leerá "Primera de Corintios, capítulo 13" en vez de "1 Corintios 13"
   h2.setAttribute("aria-label", referenciaHablada(pos.libro, pos.capitulo));
   $("versiculos").innerHTML = versos.map((t, i) => htmlVersiculo(i + 1, t)).join("");
+  // Cada versículo atiende su propio toque, y no la lista entera: Safari
+  // solo deja a VoiceOver pulsar (VO + espacio) lo que tiene su propio
+  // "click". Si no, VoiceOver simula un clic de ratón y se pierde el foco.
+  for (const el of $("versiculos").querySelectorAll(".vers")) {
+    el.addEventListener("click", () => alternarVersiculo(el));
+  }
   if (tactil) {
     $("versiculos").setAttribute("role", "listbox");
     $("versiculos").setAttribute("aria-multiselectable", "true");
     $("versiculos").setAttribute("aria-label", "Versículos");
   }
 
-  $("sel-libro").value = pos.libro;
-  rellenarCapitulos();
-  $("sel-capitulo").value = pos.capitulo;
   rellenarRango();
   // Botones de capítulo anterior y siguiente, con el nombre del capítulo
   // ("Juan 4"), para saber a dónde llevan antes de tocarlos
@@ -319,8 +309,6 @@ $("form-ir").addEventListener("submit", (e) => {
   }
 });
 
-$("sel-libro").addEventListener("change", (e) => irA(+e.target.value, 1));
-$("sel-capitulo").addEventListener("change", (e) => irA(pos.libro, +e.target.value));
 $("btn-anterior").addEventListener("click", () => pasarCapitulo(-1));
 $("btn-siguiente").addEventListener("click", () => pasarCapitulo(1));
 
@@ -362,12 +350,6 @@ const dialogo = $("dialogo");
 let abierto = null;        // { libro, capitulo, versiculo }
 let botonOrigen = null;    // para devolver el foco al cerrar
 
-$("versiculos").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-v]");
-  if (!b) return;
-  alternarVersiculo(b);
-});
-
 $("versiculos").addEventListener("keydown", (e) => {
   const d = e.target.closest("div[data-v]");
   if (d && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); d.click(); }
@@ -401,6 +383,46 @@ const nombresEtiquetas = () =>
 
 const mayus = (c) => c[0].toUpperCase() + c.slice(1);
 
+// SUBRAYADO EN EL MAC: los colores van plegados detrás de un botón
+// ("Subrayado: azul"). Así VoiceOver pasa por encima con un solo paso, y
+// quien quiera cambiar el color lo pulsa y entra. En iPhone y iPad se
+// quedan a la vista. `prefijo` es "dlg" (un versículo) o "dv" (varios).
+function prepararSubrayado(prefijo) {
+  if (tactil) return;
+  const grupo = $(prefijo + "-subrayado");
+  const colores = $(prefijo + "-colores");
+  // El grupo de fuera deja de anunciarse; solo queda el de los colores
+  grupo.setAttribute("role", "presentation");
+  grupo.querySelector("legend").hidden = true;
+  colores.setAttribute("role", "radiogroup");
+  colores.setAttribute("aria-label", "Subrayado");
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.id = prefijo + "-abrir-colores";
+  boton.className = "abrir-colores";
+  boton.setAttribute("aria-controls", colores.id);
+  colores.before(boton);
+  boton.addEventListener("click", () => plegarColores(prefijo, !colores.hidden));
+  colores.addEventListener("change", () => nombrarSubrayado(prefijo));
+}
+
+function plegarColores(prefijo, plegar) {
+  if (tactil) return;
+  $(prefijo + "-colores").hidden = plegar;
+  $(prefijo + "-abrir-colores").setAttribute("aria-expanded", !plegar);
+  nombrarSubrayado(prefijo);
+}
+
+// El botón dice el color elegido: "Subrayado: azul"
+function nombrarSubrayado(prefijo) {
+  const elegido = $(prefijo + "-colores").querySelector("input:checked");
+  $(prefijo + "-abrir-colores").textContent =
+    `Subrayado: ${elegido.closest("label").textContent.trim().toLowerCase()}`;
+}
+
+prepararSubrayado("dlg");
+prepararSubrayado("dv");
+
 function abrirVersiculo(libro, capitulo, versiculo, origen) {
   abierto = { libro, capitulo, versiculo };
   botonOrigen = origen;
@@ -414,6 +436,7 @@ function abrirVersiculo(libro, capitulo, versiculo, origen) {
     <label><input type="radio" name="color" value="${c}" ${(m.color || "") === c ? "checked" : ""}>
     ${c ? `<span class="muestra" style="background:var(--${c})" aria-hidden="true"></span>` : ""}
     ${c ? mayus(c) : "Sin subrayar"}</label>`).join("");
+  plegarColores("dlg", true);
 
   $("dlg-nota").value = m.nota || "";
   $("dlg-nueva").value = "";
@@ -655,7 +678,7 @@ $("btn-rango").addEventListener("click", () => {
   avisar(`${Math.min(a, b)} al ${Math.max(a, b)} seleccionados`);
 });
 
-// --- "Marcar": un versículo abre su ventana (con nota); varios, la de varios ---
+// --- "Marcar": un versículo abre su ventana; varios, la de varios ---
 const dialogoVarios = $("dialogo-varios");
 let etiquetasNuevas = [];
 
@@ -673,6 +696,8 @@ $("btn-marcar-varios").addEventListener("click", () => {
   $("dv-colores").innerHTML = [["", "No cambiar"], ["quitar", "Quitar subrayado"], ...COLORES.map((c) => [c, mayus(c)])]
     .map(([c, t]) => `<label><input type="radio" name="dv-color" value="${c}" ${c === "" ? "checked" : ""}>
       ${COLORES.includes(c) ? `<span class="muestra" style="background:var(--${c})" aria-hidden="true"></span>` : ""}${t}</label>`).join("");
+  plegarColores("dv", true);
+  $("dv-nota").value = "";
   $("dv-nueva").value = "";
   pintarEtiquetasVarios();
   if (dialogoVarios.showModal) dialogoVarios.showModal(); else dialogoVarios.setAttribute("open", "");
@@ -745,8 +770,9 @@ $("dv-cancelar").addEventListener("click", () => {
 
 $("dv-aplicar").addEventListener("click", () => {
   const color = dialogoVarios.querySelector("input[name=dv-color]:checked")?.value || "";
-  if (!color && !etiquetasNuevas.length) {
-    avisar("Elige un color o una etiqueta");
+  const nota = $("dv-nota").value.trim();
+  if (!color && !nota && !etiquetasNuevas.length) {
+    avisar("Elige un color, escribe una nota o añade una etiqueta");
     return;
   }
   const lista = [...seleccion];
@@ -755,6 +781,8 @@ $("dv-aplicar").addEventListener("click", () => {
     const m = { color: "", nota: "", etiquetas: [], ...marcas[clave] };
     if (color === "quitar") m.color = "";
     else if (color) m.color = color;
+    // Si el versículo ya tenía nota, la nueva se añade debajo
+    if (nota) m.nota = m.nota ? `${m.nota}\n${nota}` : nota;
     m.etiquetas = [...new Set([...(m.etiquetas || []), ...etiquetasNuevas])];
     if (!m.color && !m.nota && !m.etiquetas.length) delete marcas[clave];
     else marcas[clave] = { ...m, fecha: Date.now() };
@@ -765,6 +793,7 @@ $("dv-aplicar").addEventListener("click", () => {
   const hecho = [];
   if (color === "quitar") hecho.push("subrayado quitado");
   else if (color) hecho.push(`subrayados en ${color}`);
+  if (nota) hecho.push("con nota");
   if (etiquetasNuevas.length) hecho.push(`con ${etiquetasNuevas.length === 1 ? "etiqueta" : "etiquetas"} ${enumerar(etiquetasNuevas)}`);
 
   const primero = Math.min(...lista);
@@ -1217,7 +1246,6 @@ $("btn-dic-anadir").addEventListener("click", () => $("archivo-version").click()
 // ---------------------------------------------------------------------
 async function arrancar() {
   aplicarLetra();
-  rellenarSelectores();
   try {
     await usarVersion(versionId);
   } catch (err) {
