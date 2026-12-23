@@ -269,7 +269,15 @@ textarea { margin-bottom: 16px; resize: vertical; }
   border: 2px solid var(--suave); border-radius: 4px; vertical-align: -2px;
 }
 .versiculos button[aria-pressed=true] .num::before { background: var(--vino); border-color: var(--vino); }
-.barra-seleccion { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+/* Menú de la selección: fijo justo encima de las pestañas */
+.barra-seleccion {
+  position: fixed; left: 0; right: 0; bottom: var(--alto-pestanas); z-index: 15;
+  display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center;
+  padding: 10px max(16px, env(safe-area-inset-left)); max-width: 760px; margin: 0 auto;
+  background: var(--fondo); border-top: 1px solid var(--linea); box-shadow: 0 -6px 18px rgba(0,0,0,.08);
+}
+.barra-seleccion button { min-height: 48px; font-weight: 600; }
+body.con-seleccion { padding-bottom: calc(var(--alto-pestanas) + 110px); }
 .barra-seleccion .cuenta-seleccion { grid-column: 1 / -1; margin: 0; font-weight: 600; }
 .barra-seleccion[hidden], .pasar[hidden] { display: none; }
 

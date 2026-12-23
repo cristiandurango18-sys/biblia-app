@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilos.css?v=9">
+<link rel="stylesheet" href="estilos.css?v=10">
 </head>
 <body>
 <!--
@@ -68,12 +68,6 @@
       <ol id="versiculos" class="versiculos"></ol>
     </div>
 
-    <!-- Aparece al seleccionar versículos (ocupa el sitio de la de capítulos) -->
-    <div id="barra-seleccion" class="pasar barra-seleccion" hidden>
-      <p id="cuenta-seleccion" class="cuenta-seleccion"></p>
-      <button type="button" id="btn-marcar-varios" class="principal">Opciones</button>
-      <button type="button" id="btn-cancelar-seleccion">Quitar selección</button>
-    </div>
 
     <div class="pasar" id="barra-capitulos">
       <button type="button" id="btn-anterior">Capítulo anterior</button>
@@ -182,6 +176,15 @@
   </section>
 </main>
 
+<!-- Menú de la selección: fijo justo encima de las pestañas. Está aquí,
+     justo antes de ellas, para que con VoiceOver también quede al final,
+     sin tener que pasar por todos los versículos. -->
+<div id="barra-seleccion" class="barra-seleccion" hidden>
+  <p id="cuenta-seleccion" class="cuenta-seleccion"></p>
+  <button type="button" id="btn-marcar-varios" class="principal">Opciones</button>
+  <button type="button" id="btn-cancelar-seleccion">Quitar selección</button>
+</div>
+
 <!-- Pestañas fijas abajo. Botones sencillos: VoiceOver solo dice el
      nombre y, en la pestaña abierta, "seleccionado". -->
 <div class="secciones" id="pestanas">
@@ -271,8 +274,8 @@
      ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
-<script src="libros.js?v=9"></script>
-<script src="modulos.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="libros.js?v=10"></script>
+<script src="modulos.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

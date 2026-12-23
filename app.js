@@ -577,8 +577,11 @@ function textoCuenta() {
 
 function actualizarBarra() {
   const hay = seleccion.size > 0;
-  $("barra-seleccion").hidden = !hay;
+  const enLeer = vistaActual === "leer";
+  $("barra-seleccion").hidden = !hay || !enLeer;
   $("barra-capitulos").hidden = hay;
+  // Hueco abajo para que el menú no tape los últimos versículos
+  document.body.classList.toggle("con-seleccion", hay && enLeer);
   $("cuenta-seleccion").textContent = hay ? textoCuenta() : "";
 }
 
@@ -602,7 +605,7 @@ function alternarVersiculo(el) {
   // El foco se queda en el versículo, para seguir seleccionando
   el.focus({ preventScroll: true });
   if (!seleccion.has(v)) avisar("No seleccionado");
-  else if (primero) avisar("Seleccionado. Opciones, al final del capítulo");
+  else if (primero) avisar("Seleccionado. Opciones, encima de las pestañas");
   else avisar("Seleccionado");
 }
 
@@ -807,6 +810,7 @@ function mostrarVista(cual, enfocar = true) {
     history.replaceState(null, "", "#" + cual);
   }
   if (cual !== "leer") pintarVista(cual);
+  actualizarBarra();
   if (!enfocar) return;
   if (cual === "leer") { if (biblia) $("titulo-capitulo").focus(); }
   else $("titulo-" + cual).focus();
