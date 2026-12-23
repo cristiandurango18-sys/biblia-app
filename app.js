@@ -1574,7 +1574,7 @@ function pintarSincro() {
   $("sincro-estado").textContent = tipo === "caducada"
     ? "Hay que volver a entrar para seguir sincronizando. Tus marcas siguen en este dispositivo."
     : !sesion
-      ? "Entra con la misma cuenta en el Mac y en el iPhone. Las marcas que ya tienes en cada uno se juntan."
+      ? "Entra con tu cuenta, la misma en todos tus dispositivos. Si es la primera vez, escribe tu correo y una contraseña nueva, de 6 caracteres o más, y pulsa Crear cuenta. Las marcas que ya tienes en cada dispositivo se juntan."
       : tipo === "pendiente"
         ? "Sin conexión con la nube. Tus cambios están guardados aquí y se enviarán solos."
         : cuando
@@ -1582,8 +1582,33 @@ function pintarSincro() {
           : "Sincronizando…";
 }
 
-$("form-entrar").addEventListener("submit", async (e) => {
-  e.preventDefault();
+// Lo que se dice cuando algo de la cuenta no sale bien
+function errorDeCuenta(err) {
+  const casos = [
+    [/EMAIL_EXISTS/, "Ya hay una cuenta con ese correo. Pulsa Entrar."],
+    [/WEAK_PASSWORD/, "La contraseña debe tener 6 caracteres o más"],
+    [/INVALID_EMAIL|MISSING_EMAIL/, "Ese correo no está bien escrito"],
+    [/ADMIN_ONLY|OPERATION_NOT_ALLOWED/, "Ahora mismo no se pueden crear cuentas nuevas"],
+    [/TOO_MANY|QUOTA/, "Demasiados intentos. Espera unos minutos."],
+    [/INVALID|NOT_FOUND|MISSING/, "El correo o la contraseña no son correctos"],
+  ];
+  return casos.find(([error]) => error.test(err.message))?.[1] || "No se pudo conectar. Comprueba la conexión.";
+}
+
+const BOTONES_CUENTA = ["btn-entrar", "btn-crear-cuenta", "btn-recuperar"];
+
+// Hace algo con la cuenta sin que se pueda pulsar dos veces
+async function conCuenta(aviso, accion) {
+  if (BOTONES_CUENTA.some((id) => $(id).getAttribute("aria-disabled"))) return;
+  // aria-disabled y no disabled, para que VoiceOver no pierda el botón
+  BOTONES_CUENTA.forEach((id) => $(id).setAttribute("aria-disabled", "true"));
+  avisar(aviso);
+  try { await accion(); }
+  catch (err) { avisar(errorDeCuenta(err)); }
+  finally { BOTONES_CUENTA.forEach((id) => $(id).removeAttribute("aria-disabled")); }
+}
+
+function entrarEnCuenta(nueva) {
   const correo = $("sincro-correo").value.trim();
   const contrasena = $("sincro-contrasena").value;
   if (!correo || !contrasena) {
@@ -1591,20 +1616,30 @@ $("form-entrar").addEventListener("submit", async (e) => {
     $(correo ? "sincro-contrasena" : "sincro-correo").focus();
     return;
   }
-  $("btn-entrar").disabled = true;
-  avisar("Entrando");
-  try {
-    const bien = await Sincro.entrar(correo, contrasena);
+  conCuenta(nueva ? "Creando la cuenta" : "Entrando", async () => {
+    const bien = await Sincro.entrar(correo, contrasena, nueva);
     $("sincro-contrasena").value = "";
     $("sincro-dentro").hidden = false;
     $("titulo-sincro").focus();
     pintarSincro();
-    avisar(bien ? "Sincronizado" : $("sincro-estado").textContent);
-  } catch (err) {
-    avisar(/INVALID|NOT_FOUND|MISSING/.test(err.message) ? "El correo o la contraseña no son correctos"
-      : /TOO_MANY/.test(err.message) ? "Demasiados intentos. Espera unos minutos."
-      : "No se pudo entrar. Comprueba la conexión.");
-  } finally { $("btn-entrar").disabled = false; }
+    avisar(!bien ? $("sincro-estado").textContent : nueva ? "Cuenta creada y sincronizada" : "Sincronizado");
+  });
+}
+
+$("form-entrar").addEventListener("submit", (e) => { e.preventDefault(); entrarEnCuenta(false); });
+$("btn-crear-cuenta").addEventListener("click", () => entrarEnCuenta(true));
+
+$("btn-recuperar").addEventListener("click", () => {
+  const correo = $("sincro-correo").value.trim();
+  if (!correo) {
+    avisar("Escribe primero tu correo");
+    $("sincro-correo").focus();
+    return;
+  }
+  conCuenta("Enviando", async () => {
+    await Sincro.recuperar(correo);
+    avisar("Si hay una cuenta con ese correo, recibirás un mensaje para elegir otra contraseña. Mira también en correo no deseado.");
+  });
 });
 
 $("btn-sincronizar").addEventListener("click", async () => {

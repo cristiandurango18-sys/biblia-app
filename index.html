@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilos.css?v=18">
+<link rel="stylesheet" href="estilos.css?v=19">
 </head>
 <body>
 <!--
@@ -162,14 +162,18 @@
 
       <!-- Solo aparece cuando la sincronización está configurada (sincro.js) -->
       <div id="caja-sincro" hidden>
-        <h3 id="titulo-sincro" tabindex="-1">Sincronizar Mac y iPhone</h3>
+        <h3 id="titulo-sincro" tabindex="-1">Sincronizar tus dispositivos</h3>
         <p id="sincro-estado" class="ayuda"></p>
         <form id="form-entrar">
           <label for="sincro-correo">Correo</label>
           <input id="sincro-correo" type="email" autocomplete="username" autocapitalize="off">
           <label for="sincro-contrasena">Contraseña</label>
           <input id="sincro-contrasena" type="password" autocomplete="current-password" enterkeyhint="go">
-          <button type="submit" id="btn-entrar" class="principal">Entrar</button>
+          <div class="fila">
+            <button type="submit" id="btn-entrar" class="principal">Entrar</button>
+            <button type="button" id="btn-crear-cuenta">Crear cuenta</button>
+            <button type="button" id="btn-recuperar">He olvidado la contraseña</button>
+          </div>
         </form>
         <div id="sincro-dentro" class="fila" hidden>
           <button type="button" id="btn-sincronizar">Sincronizar ahora</button>
@@ -307,9 +311,9 @@
      ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
-<script src="libros.js?v=18"></script>
-<script src="modulos.js?v=18"></script>
-<script src="sincro.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="libros.js?v=19"></script>
+<script src="modulos.js?v=19"></script>
+<script src="sincro.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
