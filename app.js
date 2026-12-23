@@ -376,16 +376,31 @@ let abierto = null;        // { libro, capitulo, versiculo }
 
 const hayOpciones = () => !opcionesUno.hidden || !opcionesVarios.hidden;
 
-// Enseña las opciones y lleva el foco a su título
+// Enseña las opciones y lleva el foco a su título. Va por pasos para que
+// VoiceOver no se pierda: si el botón "Opciones" desaparece mientras está
+// en él, al avanzar salta al final de la página.
+let abriendo = false;      // la barra sigue a la vista mientras se abren
+let esperas = [];
 function mostrarOpciones(panel, titulo) {
+  esperas.forEach(clearTimeout);
+  abriendo = true;
   panel.hidden = false;
   actualizarBarra();
-  titulo.focus({ preventScroll: true });
-  panel.scrollIntoView({ block: "start" });
+  esperas = [
+    // 1) cuando VoiceOver ya conoce las opciones, el foco va al título
+    setTimeout(() => {
+      titulo.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: "start" });
+    }, 100),
+    // 2) con el foco ya fuera de la barra, se quita
+    setTimeout(() => { abriendo = false; actualizarBarra(); }, 600),
+  ];
 }
 
 // Las cierra sin mover el foco: quien llama decide a dónde va
 function cerrarOpciones() {
+  esperas.forEach(clearTimeout);
+  abriendo = false;
   opcionesUno.hidden = true;
   opcionesVarios.hidden = true;
   abierto = null;
@@ -644,9 +659,10 @@ $("dlg-cerrar").addEventListener("click", cerrarVersiculo);
 // "Listo": quita la selección y vuelve al versículo
 function cerrarVersiculo() {
   const { versiculo } = abierto;
-  cerrarOpciones();
+  // Primero el foco y después cerrar, para que VoiceOver no se pierda
   limpiarSeleccion();
   $("v-" + versiculo)?.focus();
+  cerrarOpciones();
 }
 
 // ---------------------------------------------------------------------
@@ -666,7 +682,7 @@ function actualizarBarra() {
   const hay = seleccion.size > 0;
   const enLeer = vistaActual === "leer";
   // Con las opciones abiertas la barra sobra
-  const barra = hay && enLeer && !hayOpciones();
+  const barra = hay && enLeer && (!hayOpciones() || abriendo);
   $("barra-seleccion").hidden = !barra;
   $("barra-capitulos").hidden = hay;
   // Hueco abajo para que el menú no tape los últimos versículos
@@ -884,9 +900,9 @@ $("dv-aplicar").addEventListener("click", () => {
 
   const primero = Math.min(...lista);
   seleccion = new Set();
-  cerrarOpciones();
   lista.forEach(repintarVersiculo);
   $("v-" + primero)?.focus();
+  cerrarOpciones();
   avisar(`${plural(lista.length, "Un versículo", "versículos")} ${hecho.join(", ")}`);
 });
 
