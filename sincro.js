@@ -223,16 +223,24 @@ const Sincro = (() => {
   }
 
   // ---------- Entrar y salir ----------
-  async function entrar(correo, contrasena) {
-    const r = await pedir(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${NUBE.clave}`, {
+  const cuenta = (accion, datos) =>
+    pedir(`https://identitytoolkit.googleapis.com/v1/accounts:${accion}?key=${NUBE.clave}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: correo, password: contrasena, returnSecureToken: true }),
+      body: JSON.stringify(datos),
     });
+
+  // Con `nueva` se crea la cuenta y se entra directamente en ella
+  async function entrar(correo, contrasena, nueva = false) {
+    const r = await cuenta(nueva ? "signUp" : "signInWithPassword",
+      { email: correo, password: contrasena, returnSecureToken: true });
     guardar("sesion", { uid: r.localId, correo: r.email, renovar: r.refreshToken });
     ponerPase(r.localId, r.idToken, r.expiresIn);
     return sincronizar();
   }
+
+  // Google envía un correo con un enlace para elegir otra contraseña
+  const recuperar = (correo) => cuenta("sendOobCode", { requestType: "PASSWORD_RESET", email: correo });
 
   // Las marcas se quedan en el dispositivo; solo deja de sincronizar
   function salir() {
@@ -255,6 +263,6 @@ const Sincro = (() => {
     sincronizar();
   }
 
-  return { iniciar, entrar, salir, sincronizar, cambio, juntar, sesion,
+  return { iniciar, entrar, recuperar, salir, sincronizar, cambio, juntar, sesion,
     disponible: () => !!NUBE.bd, estado: () => estado };
 })();
