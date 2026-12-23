@@ -138,9 +138,7 @@ main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
 
 /* ---------- Buscar / elegir ---------- */
 .ir { margin-bottom: 18px; }
-.elegir {
-  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; margin-bottom: 24px;
-}
+.elegir { margin-bottom: 24px; }
 
 /* ---------- Texto bíblico ---------- */
 .lectura { outline: none; }
@@ -223,6 +221,11 @@ textarea { margin-bottom: 16px; resize: vertical; }
   min-height: 44px; padding: 6px 12px; border: 1px solid var(--linea); border-radius: 999px; margin: 0;
 }
 .colores input { width: 20px; height: 20px; margin: 0; accent-color: var(--vino); }
+.colores[hidden], legend[hidden] { display: none; }
+.abrir-colores { width: 100%; text-align: start; font-weight: 600; }
+.abrir-colores::after { content: "▾" / ""; float: inline-end; }
+.abrir-colores[aria-expanded=true]::after { content: "▴" / ""; }
+.abrir-colores + .colores { margin-top: 8px; }
 .muestra { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--linea); }
 .etiquetas { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .etiquetas button { border-radius: 999px; min-height: 40px; }
@@ -284,7 +287,6 @@ body.con-seleccion { padding-bottom: calc(var(--alto-pestanas) + 110px); }
 .btn-detalles { margin: 0 0 16px; }
 
 /* Versiones */
-.todo-ancho { grid-column: 1 / -1; }
 .vs { font-variant: small-caps; }
 .lista-versiones { list-style: none; padding: 0; margin: 0 0 12px; }
 .lista-versiones li { display: flex; justify-content: space-between; align-items: center; gap: 10px;

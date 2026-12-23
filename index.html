@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilos.css?v=10">
+<link rel="stylesheet" href="estilos.css?v=11">
 </head>
 <body>
 <!--
@@ -36,22 +36,11 @@
                enterkeyhint="go">
         <button type="submit">Ir</button>
       </div>
-      <p id="ayuda-pasaje" class="ayuda">Por ejemplo: Juan 3:16, Salmo 23 o primera de Corintios 13.</p>
     </form>
 
     <div class="elegir">
-      <div class="todo-ancho">
-        <label for="sel-version">Versión</label>
-        <select id="sel-version"></select>
-      </div>
-      <div>
-        <label for="sel-libro">Libro</label>
-        <select id="sel-libro"></select>
-      </div>
-      <div>
-        <label for="sel-capitulo">Capítulo</label>
-        <select id="sel-capitulo"></select>
-      </div>
+      <label for="sel-version">Versión</label>
+      <select id="sel-version"></select>
     </div>
 
     <div id="lectura" class="lectura">
@@ -94,11 +83,11 @@
       <p id="estado-importar" class="ayuda" aria-live="polite"></p>
 
       <h3>Cómo marcar</h3>
-      <p class="ayuda">Toca dos veces un versículo para seleccionarlo. Puedes seleccionar varios. Después toca "Opciones", abajo, para subrayar o poner etiquetas; si es uno solo, también para escribir una nota y ver sus palabras originales (Strong). También puedes usar "Seleccionar rango" o escribir un rango como "Juan 3:16-18".</p>
+      <p class="ayuda">Toca dos veces un versículo para seleccionarlo. Puedes seleccionar varios. Después toca "Opciones", abajo, para subrayar, escribir una nota o poner etiquetas; si es uno solo, también para ver sus palabras originales (Strong). También puedes usar "Seleccionar rango" o escribir un rango como "Juan 3:16-18".</p>
 
       <h3>Versículos marcados</h3>
       <fieldset>
-        <legend>Decir "Marcado" y sus detalles</legend>
+        <legend>Decir el subrayado, la nota y las etiquetas</legend>
         <label class="opcion"><input type="radio" name="aviso" id="aviso-principio"> Antes del texto del versículo</label>
         <label class="opcion"><input type="radio" name="aviso" id="aviso-final"> Después del texto del versículo</label>
       </fieldset>
@@ -210,7 +199,7 @@
     </details>
     <p id="dlg-strong-aviso" class="ayuda aviso-strong" hidden></p>
 
-    <fieldset>
+    <fieldset id="dlg-subrayado">
       <legend>Subrayado</legend>
       <div id="dlg-colores" class="colores"></div>
     </fieldset>
@@ -246,10 +235,14 @@
   <form id="form-varios" method="dialog">
     <h2 id="dv-titulo" tabindex="-1"></h2>
     <p id="dv-refs" class="ayuda"></p>
-    <fieldset>
+    <fieldset id="dv-subrayado">
       <legend>Subrayado</legend>
       <div id="dv-colores" class="colores"></div>
     </fieldset>
+
+    <label for="dv-nota">Añadir nota</label>
+    <textarea id="dv-nota" rows="4"></textarea>
+
     <fieldset>
       <legend>Añadir etiquetas</legend>
       <ul id="dv-etiquetas" class="etiquetas" aria-live="polite"></ul>
@@ -274,8 +267,8 @@
      ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
-<script src="libros.js?v=10"></script>
-<script src="modulos.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="libros.js?v=11"></script>
+<script src="modulos.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
