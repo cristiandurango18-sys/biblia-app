@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilos.css?v=13">
+<link rel="stylesheet" href="estilos.css?v=14">
 </head>
 <body>
 <!--
@@ -62,6 +62,84 @@
       <button type="button" id="btn-siguiente">Capítulo siguiente</button>
     </div>
 
+    <!-- ======== OPCIONES DE UN VERSÍCULO ======== -->
+    <!-- No es una ventana emergente: es una parte más de la página, al final
+         del capítulo. Así el foco de VoiceOver entra y sale con normalidad. -->
+    <div id="opciones-uno" class="panel-opciones" hidden>
+      <form id="form-versiculo">
+        <h2 id="dlg-titulo" tabindex="-1"></h2>
+        <p id="dlg-texto" class="dlg-texto"></p>
+        <!-- Solo con Biblias que traen números Strong -->
+        <details id="dlg-strong" class="dlg-strong" hidden>
+          <summary>Palabras originales (Strong)</summary>
+          <ul id="dlg-palabras" class="palabras"></ul>
+        </details>
+        <p id="dlg-strong-aviso" class="ayuda aviso-strong" hidden></p>
+
+        <fieldset id="dlg-subrayado">
+          <legend>Subrayado</legend>
+          <div id="dlg-colores" class="colores"></div>
+        </fieldset>
+
+        <!-- El rótulo es solo visual: así VoiceOver no dice "nota" dos veces -->
+        <label for="dlg-nota" aria-hidden="true">Nota</label>
+        <textarea id="dlg-nota" rows="4" aria-label="Nota, campo de texto"></textarea>
+
+        <fieldset>
+          <legend>Etiquetas</legend>
+          <ul id="dlg-etiquetas" class="etiquetas" aria-live="polite"></ul>
+          <label for="dlg-nueva" aria-hidden="true">Nueva etiqueta</label>
+          <div class="fila">
+            <input id="dlg-nueva" type="text" aria-label="Nueva etiqueta, campo de texto" autocomplete="off" enterkeyhint="done">
+            <button type="button" id="dlg-anadir">Añadir</button>
+          </div>
+          <div id="dlg-sugeridas-caja" hidden>
+            <p class="ayuda" id="dlg-sugeridas-titulo">Etiquetas que ya usas:</p>
+            <ul id="dlg-sugeridas" class="etiquetas" aria-labelledby="dlg-sugeridas-titulo"></ul>
+          </div>
+        </fieldset>
+
+        <p class="ayuda">Los cambios se guardan solos.</p>
+        <div class="fila acciones">
+          <button type="button" id="dlg-cerrar" class="principal">Listo</button>
+          <button type="button" id="dlg-copiar">Copiar versículo</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ======== OPCIONES DE VARIOS VERSÍCULOS ======== -->
+    <div id="opciones-varios" class="panel-opciones" hidden>
+      <form id="form-varios">
+        <h2 id="dv-titulo" tabindex="-1"></h2>
+        <p id="dv-refs" class="ayuda"></p>
+        <fieldset id="dv-subrayado">
+          <legend>Subrayado</legend>
+          <div id="dv-colores" class="colores"></div>
+        </fieldset>
+
+        <label for="dv-nota" aria-hidden="true">Añadir nota</label>
+        <textarea id="dv-nota" rows="4" aria-label="Añadir nota, campo de texto"></textarea>
+
+        <fieldset>
+          <legend>Añadir etiquetas</legend>
+          <ul id="dv-etiquetas" class="etiquetas" aria-live="polite"></ul>
+          <label for="dv-nueva" aria-hidden="true">Nueva etiqueta</label>
+          <div class="fila">
+            <input id="dv-nueva" type="text" aria-label="Nueva etiqueta, campo de texto" autocomplete="off" enterkeyhint="done">
+            <button type="button" id="dv-anadir">Añadir</button>
+          </div>
+          <div id="dv-sugeridas-caja" hidden>
+            <p class="ayuda" id="dv-sugeridas-titulo">Etiquetas que ya usas:</p>
+            <ul id="dv-sugeridas" class="etiquetas" aria-labelledby="dv-sugeridas-titulo"></ul>
+          </div>
+        </fieldset>
+        <div class="fila acciones">
+          <button type="button" id="dv-aplicar" class="principal">Aplicar</button>
+          <button type="button" id="dv-cancelar">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
   </section>
 
   <!-- ======== VISTA: AJUSTES ======== -->
@@ -82,7 +160,7 @@
       <p id="estado-importar" class="ayuda" aria-live="polite"></p>
 
       <h3>Cómo marcar</h3>
-      <p class="ayuda">Toca dos veces un versículo para seleccionarlo. Puedes seleccionar varios. Después toca "Opciones", abajo, para subrayar, escribir una nota o poner etiquetas; si es uno solo, también para ver sus palabras originales (Strong). También puedes usar "Seleccionar rango" o escribir un rango como "Juan 3:16-18".</p>
+      <p class="ayuda">Toca dos veces un versículo para seleccionarlo. Puedes seleccionar varios. Después toca "Opciones", abajo: se abren al final del capítulo, para subrayar, escribir una nota o poner etiquetas; si es uno solo, también para ver sus palabras originales (Strong). También puedes usar "Seleccionar rango" o escribir un rango como "Juan 3:16-18".</p>
 
       <h3>Versículos marcados</h3>
       <fieldset>
@@ -184,91 +262,12 @@
   <button type="button" id="nav-ajustes" data-vista="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Ajustes</span></button>
 </div>
 
-<!-- ======== VENTANA DE UN VERSÍCULO ======== -->
-<!-- <dialog> es la ventana nativa del navegador: VoiceOver sabe que es
-     una ventana, mantiene el foco dentro y se cierra con Escape. -->
-<dialog id="dialogo" aria-labelledby="dlg-titulo">
-  <form id="form-versiculo" method="dialog">
-    <h2 id="dlg-titulo" tabindex="-1"></h2>
-    <p id="dlg-texto" class="dlg-texto"></p>
-    <!-- Solo con Biblias que traen números Strong -->
-    <details id="dlg-strong" class="dlg-strong" hidden>
-      <summary>Palabras originales (Strong)</summary>
-      <ul id="dlg-palabras" class="palabras"></ul>
-    </details>
-    <p id="dlg-strong-aviso" class="ayuda aviso-strong" hidden></p>
-
-    <fieldset id="dlg-subrayado">
-      <legend>Subrayado</legend>
-      <div id="dlg-colores" class="colores"></div>
-    </fieldset>
-
-    <!-- El rótulo es solo visual: así VoiceOver no dice "nota" dos veces -->
-    <label for="dlg-nota" aria-hidden="true">Nota</label>
-    <textarea id="dlg-nota" rows="4" aria-label="Nota, campo de texto"></textarea>
-
-    <fieldset>
-      <legend>Etiquetas</legend>
-      <ul id="dlg-etiquetas" class="etiquetas" aria-live="polite"></ul>
-      <label for="dlg-nueva" aria-hidden="true">Nueva etiqueta</label>
-      <div class="fila">
-        <input id="dlg-nueva" type="text" aria-label="Nueva etiqueta, campo de texto" autocomplete="off" enterkeyhint="done">
-        <button type="button" id="dlg-anadir">Añadir</button>
-      </div>
-      <div id="dlg-sugeridas-caja" hidden>
-        <p class="ayuda" id="dlg-sugeridas-titulo">Etiquetas que ya usas:</p>
-        <ul id="dlg-sugeridas" class="etiquetas" aria-labelledby="dlg-sugeridas-titulo"></ul>
-      </div>
-    </fieldset>
-
-
-    <p class="ayuda">Los cambios se guardan solos.</p>
-    <div class="fila acciones">
-      <button type="button" id="dlg-cerrar" class="principal">Listo</button>
-      <button type="button" id="dlg-copiar">Copiar versículo</button>
-    </div>
-  </form>
-</dialog>
-
-<!-- ======== VENTANA PARA VARIOS VERSÍCULOS ======== -->
-<dialog id="dialogo-varios" aria-labelledby="dv-titulo">
-  <form id="form-varios" method="dialog">
-    <h2 id="dv-titulo" tabindex="-1"></h2>
-    <p id="dv-refs" class="ayuda"></p>
-    <fieldset id="dv-subrayado">
-      <legend>Subrayado</legend>
-      <div id="dv-colores" class="colores"></div>
-    </fieldset>
-
-    <label for="dv-nota" aria-hidden="true">Añadir nota</label>
-    <textarea id="dv-nota" rows="4" aria-label="Añadir nota, campo de texto"></textarea>
-
-    <fieldset>
-      <legend>Añadir etiquetas</legend>
-      <ul id="dv-etiquetas" class="etiquetas" aria-live="polite"></ul>
-      <label for="dv-nueva" aria-hidden="true">Nueva etiqueta</label>
-      <div class="fila">
-        <input id="dv-nueva" type="text" aria-label="Nueva etiqueta, campo de texto" autocomplete="off" enterkeyhint="done">
-        <button type="button" id="dv-anadir">Añadir</button>
-      </div>
-      <div id="dv-sugeridas-caja" hidden>
-        <p class="ayuda" id="dv-sugeridas-titulo">Etiquetas que ya usas:</p>
-        <ul id="dv-sugeridas" class="etiquetas" aria-labelledby="dv-sugeridas-titulo"></ul>
-      </div>
-    </fieldset>
-    <div class="fila acciones">
-      <button type="button" id="dv-aplicar" class="principal">Aplicar</button>
-      <button type="button" id="dv-cancelar">Cancelar</button>
-    </div>
-  </form>
-</dialog>
-
 <!-- Mensajes que VoiceOver lee en voz alta sin mover el foco
      ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
-<script src="libros.js?v=13"></script>
-<script src="modulos.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="libros.js?v=14"></script>
+<script src="modulos.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
