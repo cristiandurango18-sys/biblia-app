@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilos.css?v=12">
+<link rel="stylesheet" href="estilos.css?v=13">
 </head>
 <body>
 <!--
@@ -210,9 +210,9 @@
     <fieldset>
       <legend>Etiquetas</legend>
       <ul id="dlg-etiquetas" class="etiquetas" aria-live="polite"></ul>
-      <label for="dlg-nueva">Nueva etiqueta</label>
+      <label for="dlg-nueva" aria-hidden="true">Nueva etiqueta</label>
       <div class="fila">
-        <input id="dlg-nueva" type="text" autocomplete="off" enterkeyhint="done">
+        <input id="dlg-nueva" type="text" aria-label="Nueva etiqueta, campo de texto" autocomplete="off" enterkeyhint="done">
         <button type="button" id="dlg-anadir">Añadir</button>
       </div>
       <div id="dlg-sugeridas-caja" hidden>
@@ -246,9 +246,9 @@
     <fieldset>
       <legend>Añadir etiquetas</legend>
       <ul id="dv-etiquetas" class="etiquetas" aria-live="polite"></ul>
-      <label for="dv-nueva">Nueva etiqueta</label>
+      <label for="dv-nueva" aria-hidden="true">Nueva etiqueta</label>
       <div class="fila">
-        <input id="dv-nueva" type="text" autocomplete="off" enterkeyhint="done">
+        <input id="dv-nueva" type="text" aria-label="Nueva etiqueta, campo de texto" autocomplete="off" enterkeyhint="done">
         <button type="button" id="dv-anadir">Añadir</button>
       </div>
       <div id="dv-sugeridas-caja" hidden>
@@ -267,8 +267,8 @@
      ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
-<script src="libros.js?v=12"></script>
-<script src="modulos.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="libros.js?v=13"></script>
+<script src="modulos.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
