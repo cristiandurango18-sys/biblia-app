@@ -38,14 +38,14 @@ let marcas = almacen.leer("marcas", {});
 const guardarMarcas = () => almacen.guardar("marcas", marcas);
 const claveVersiculo = (l, c, v) => `${l}.${c}.${v}`;
 
-const COLORES = ["amarillo", "verde", "azul", "rosa", "morado", "naranja"];
+const COLORES = ["amarillo", "verde", "azul", "rosa", "morado", "naranja", "rojo"];
 
 let biblia = null;                 // la versión que se está leyendo
 let rv1909 = null;                 // la versión que viene con la app
 let versionId = almacen.leer("version", "rv1909");
 let pos = almacen.leer("posicion", { libro: 43, capitulo: 1 });
 let letra = almacen.leer("letra", 19);
-// Ajustes: dónde se dice "Subrayado en azul…" y si suena un aviso
+// Ajustes: dónde se dice "Azul, con nota…" y si suena un aviso
 let ajustes = { avisoPosicion: "principio", sonido: true, ...almacen.leer("ajustes", {}) };
 
 // Leer en voz alta un aviso corto sin mover el foco
@@ -99,11 +99,11 @@ function enumerar(lista) {
 }
 
 // Lo que VoiceOver dice de un versículo marcado:
-// "Subrayado en amarillo, con nota, etiquetas amor y fe."
+// "Amarillo, con nota, etiquetas amor y fe."
 function describirMarca(m) {
   if (!m) return "";
   const partes = [];
-  if (m.color) partes.push(`subrayado en ${m.color}`);
+  if (m.color) partes.push(m.color);
   if (m.nota) partes.push("con nota");
   if (m.etiquetas?.length) {
     partes.push((m.etiquetas.length === 1 ? "etiqueta " : "etiquetas ") + enumerar(m.etiquetas));
@@ -391,11 +391,9 @@ function prepararSubrayado(prefijo) {
   if (tactil) return;
   const grupo = $(prefijo + "-subrayado");
   const colores = $(prefijo + "-colores");
-  // El grupo de fuera deja de anunciarse; solo queda el de los colores
+  // El grupo deja de anunciarse: el botón ya dice "Subrayado"
   grupo.setAttribute("role", "presentation");
   grupo.querySelector("legend").hidden = true;
-  colores.setAttribute("role", "radiogroup");
-  colores.setAttribute("aria-label", "Subrayado");
   const boton = document.createElement("button");
   boton.type = "button";
   boton.id = prefijo + "-abrir-colores";
@@ -403,7 +401,6 @@ function prepararSubrayado(prefijo) {
   boton.setAttribute("aria-controls", colores.id);
   colores.before(boton);
   boton.addEventListener("click", () => plegarColores(prefijo, !colores.hidden));
-  colores.addEventListener("change", () => nombrarSubrayado(prefijo));
 }
 
 function plegarColores(prefijo, plegar) {
@@ -415,9 +412,48 @@ function plegarColores(prefijo, plegar) {
 
 // El botón dice el color elegido: "Subrayado: azul"
 function nombrarSubrayado(prefijo) {
-  const elegido = $(prefijo + "-colores").querySelector("input:checked");
-  $(prefijo + "-abrir-colores").textContent =
-    `Subrayado: ${elegido.closest("label").textContent.trim().toLowerCase()}`;
+  const elegido = $(prefijo + "-colores").querySelector(".elegido");
+  $(prefijo + "-abrir-colores").textContent = `Subrayado: ${elegido.dataset.nombre.toLowerCase()}`;
+}
+
+// LOS COLORES son botones con un solo nombre, primero el estado y después
+// el color: "Seleccionado, Azul" o "No seleccionado, Verde". (Con botones
+// de opción normales VoiceOver decía el nombre dos veces y no el estado.)
+function pintarColores(prefijo, opciones, elegido) {
+  $(prefijo + "-colores").innerHTML = opciones.map(([c, nombre]) =>
+    `<button type="button" data-color="${c}" data-nombre="${nombre}">${
+      COLORES.includes(c) ? `<span class="muestra" style="background:var(--${c})" aria-hidden="true"></span>` : ""
+    }${nombre}</button>`).join("");
+  elegirColor(prefijo, elegido);
+  plegarColores(prefijo, true);
+}
+
+// Cambia el color elegido sin repintar, para que VoiceOver no pierda el sitio
+function elegirColor(prefijo, color) {
+  for (const b of $(prefijo + "-colores").children) {
+    const activo = b.dataset.color === color;
+    b.classList.toggle("elegido", activo);
+    b.setAttribute("aria-label", `${activo ? "Seleccionado" : "No seleccionado"}, ${b.dataset.nombre}`);
+  }
+  if (!tactil) nombrarSubrayado(prefijo);
+}
+
+const colorElegido = (prefijo) => $(prefijo + "-colores").querySelector(".elegido").dataset.color;
+
+for (const prefijo of ["dlg", "dv"]) {
+  $(prefijo + "-colores").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-color]");
+    if (!b) return;
+    elegirColor(prefijo, b.dataset.color);
+    b.focus();
+    avisar(`Seleccionado, ${b.dataset.nombre}`);
+    // Con un solo versículo se guarda al elegir; con varios, al aplicar
+    if (prefijo === "dlg") {
+      const m = marcaAbierta();
+      m.color = b.dataset.color;
+      guardarMarcaAbierta(m);
+    }
+  });
 }
 
 prepararSubrayado("dlg");
@@ -432,11 +468,7 @@ function abrirVersiculo(libro, capitulo, versiculo, origen) {
   $("dlg-titulo").setAttribute("aria-label", referenciaHablada(libro, capitulo, versiculo));
   $("dlg-texto").textContent = biblia.libros[libro - 1][capitulo - 1][versiculo - 1] || "Este versículo no está en esta versión.";
 
-  $("dlg-colores").innerHTML = ["", ...COLORES].map((c) => `
-    <label><input type="radio" name="color" value="${c}" ${(m.color || "") === c ? "checked" : ""}>
-    ${c ? `<span class="muestra" style="background:var(--${c})" aria-hidden="true"></span>` : ""}
-    ${c ? mayus(c) : "Sin subrayar"}</label>`).join("");
-  plegarColores("dlg", true);
+  pintarColores("dlg", [["", "Sin subrayar"], ...COLORES.map((c) => [c, mayus(c)])], m.color || "");
 
   $("dlg-nota").value = m.nota || "";
   $("dlg-nueva").value = "";
@@ -488,13 +520,6 @@ $("dlg-palabras").addEventListener("click", async (e) => {
   $("dic-resultados").innerHTML = "";
   $("dic-resumen").textContent = "";
   abrirEntrada(clave);
-});
-
-// Subrayado: se guarda al elegir el color
-$("dlg-colores").addEventListener("change", (e) => {
-  const m = marcaAbierta();
-  m.color = e.target.value;
-  guardarMarcaAbierta(m);
 });
 
 // Nota: se guarda mientras se escribe
@@ -693,10 +718,7 @@ $("btn-marcar-varios").addEventListener("click", () => {
   etiquetasNuevas = [];
   $("dv-titulo").textContent = `Marcar ${lista.length} versículos`;
   $("dv-refs").textContent = `${nombreLibro(pos.libro)} ${pos.capitulo}: ${resumirVersiculos(lista)}`;
-  $("dv-colores").innerHTML = [["", "No cambiar"], ["quitar", "Quitar subrayado"], ...COLORES.map((c) => [c, mayus(c)])]
-    .map(([c, t]) => `<label><input type="radio" name="dv-color" value="${c}" ${c === "" ? "checked" : ""}>
-      ${COLORES.includes(c) ? `<span class="muestra" style="background:var(--${c})" aria-hidden="true"></span>` : ""}${t}</label>`).join("");
-  plegarColores("dv", true);
+  pintarColores("dv", [["", "No cambiar"], ["quitar", "Quitar subrayado"], ...COLORES.map((c) => [c, mayus(c)])], "");
   $("dv-nota").value = "";
   $("dv-nueva").value = "";
   pintarEtiquetasVarios();
@@ -769,7 +791,7 @@ $("dv-cancelar").addEventListener("click", () => {
 });
 
 $("dv-aplicar").addEventListener("click", () => {
-  const color = dialogoVarios.querySelector("input[name=dv-color]:checked")?.value || "";
+  const color = colorElegido("dv");
   const nota = $("dv-nota").value.trim();
   if (!color && !nota && !etiquetasNuevas.length) {
     avisar("Elige un color, escribe una nota o añade una etiqueta");
@@ -792,7 +814,7 @@ $("dv-aplicar").addEventListener("click", () => {
 
   const hecho = [];
   if (color === "quitar") hecho.push("subrayado quitado");
-  else if (color) hecho.push(`subrayados en ${color}`);
+  else if (color) hecho.push(`en ${color}`);
   if (nota) hecho.push("con nota");
   if (etiquetasNuevas.length) hecho.push(`con ${etiquetasNuevas.length === 1 ? "etiqueta" : "etiquetas"} ${enumerar(etiquetasNuevas)}`);
 
@@ -1021,7 +1043,6 @@ async function usarVersion(id, { enfocar = false } = {}) {
   biblia = nueva;
   versionId = biblia.id;
   almacen.guardar("version", versionId);
-  $("version").textContent = biblia.nombre;
   // Por si esta versión tiene otro número de capítulos
   if (!biblia.libros[pos.libro - 1]?.[pos.capitulo - 1]) {
     pos = { libro: pos.libro, capitulo: Math.min(pos.capitulo, biblia.libros[pos.libro - 1].length) };

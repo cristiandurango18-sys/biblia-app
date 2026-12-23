@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilos.css?v=11">
+<link rel="stylesheet" href="estilos.css?v=12">
 </head>
 <body>
 <!--
@@ -45,7 +45,6 @@
 
     <div id="lectura" class="lectura">
       <h2 id="titulo-capitulo" tabindex="-1">Cargando la Biblia…</h2>
-      <p id="version" class="version"></p>
       <button type="button" id="btn-abrir-rango" class="btn-seleccionar" aria-expanded="false">Seleccionar rango</button>
       <div id="panel-rango" class="panel-rango" hidden>
         <div class="rango">
@@ -87,7 +86,7 @@
 
       <h3>Versículos marcados</h3>
       <fieldset>
-        <legend>Decir el subrayado, la nota y las etiquetas</legend>
+        <legend>Decir el color, la nota y las etiquetas</legend>
         <label class="opcion"><input type="radio" name="aviso" id="aviso-principio"> Antes del texto del versículo</label>
         <label class="opcion"><input type="radio" name="aviso" id="aviso-final"> Después del texto del versículo</label>
       </fieldset>
@@ -204,8 +203,9 @@
       <div id="dlg-colores" class="colores"></div>
     </fieldset>
 
-    <label for="dlg-nota">Nota</label>
-    <textarea id="dlg-nota" rows="4"></textarea>
+    <!-- El rótulo es solo visual: así VoiceOver no dice "nota" dos veces -->
+    <label for="dlg-nota" aria-hidden="true">Nota</label>
+    <textarea id="dlg-nota" rows="4" aria-label="Nota, campo de texto"></textarea>
 
     <fieldset>
       <legend>Etiquetas</legend>
@@ -240,8 +240,8 @@
       <div id="dv-colores" class="colores"></div>
     </fieldset>
 
-    <label for="dv-nota">Añadir nota</label>
-    <textarea id="dv-nota" rows="4"></textarea>
+    <label for="dv-nota" aria-hidden="true">Añadir nota</label>
+    <textarea id="dv-nota" rows="4" aria-label="Añadir nota, campo de texto"></textarea>
 
     <fieldset>
       <legend>Añadir etiquetas</legend>
@@ -267,8 +267,8 @@
      ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
-<script src="libros.js?v=11"></script>
-<script src="modulos.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="libros.js?v=12"></script>
+<script src="modulos.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
