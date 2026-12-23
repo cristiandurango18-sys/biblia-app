@@ -104,6 +104,7 @@ select, input[type=text], textarea {
 }
 label, legend { display: block; font-weight: 600; margin: 0 0 6px; }
 .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fila[hidden] { display: none; }
 .fila input { flex: 1 1 200px; }
 .ayuda { color: var(--suave); font-size: 15px; margin: 6px 0 0; }
 
@@ -247,8 +248,10 @@ textarea { margin-bottom: 16px; resize: vertical; }
   width: 100%; display: flex; justify-content: space-between; gap: 12px; align-items: center;
   background: none; border: 0; border-radius: 0; padding: 14px 0; font-weight: 600; text-align: start;
 }
+.panel-etiqueta { margin: 14px 0 0; padding: 12px 14px; background: var(--panel); border-radius: 12px; max-width: 480px; }
+.panel-etiqueta p { margin: 0; }
+.panel-etiqueta button:not(.principal) { background: var(--fondo); }
 .lista-etiquetas .cuenta { font-weight: 400; color: var(--suave); }
-#btn-todas-etiquetas { margin: 8px 0 4px; }
 
 .ajustes h3 { font-size: 19px; margin: 26px 0 8px; }
 .ajustes fieldset { margin: 0 0 8px; }
