@@ -8,15 +8,16 @@
 //   4. Ir a un pasaje
 //   5. Las opciones de un versículo (subrayado, nota, etiquetas)
 //   6. Las secciones Notas, Subrayados y Etiquetas
-//   7. Arranque
+//   7. Sincronizar con otros dispositivos
+//   8. Arranque
 // =====================================================================
 {
 const $ = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------------
 // 1. GUARDAR Y LEER DATOS
-// De momento todo se guarda en el propio dispositivo (localStorage).
-// En la fase 4 cambiaremos solo esta parte para sincronizar iPhone y Mac.
+// Todo se guarda en el propio dispositivo (localStorage). De que las
+// marcas lleguen también al otro dispositivo se ocupa sincro.js.
 // ---------------------------------------------------------------------
 const almacen = {
   leer(clave, porDefecto) {
@@ -35,7 +36,7 @@ const almacen = {
 // cualquier versión de la Biblia que añadamos después.
 // Cada marca: { color: "amarillo", nota: "…", etiquetas: ["fe"], fecha: 123 }
 let marcas = almacen.leer("marcas", {});
-const guardarMarcas = () => almacen.guardar("marcas", marcas);
+const guardarMarcas = () => { almacen.guardar("marcas", marcas); Sincro.cambio(); };
 const claveVersiculo = (l, c, v) => `${l}.${c}.${v}`;
 
 const COLORES = ["rojo", "amarillo", "verde", "azul", "naranja"];
@@ -526,6 +527,11 @@ for (const prefijo of ["dlg", "dv"]) {
 prepararSubrayado("dlg");
 prepararSubrayado("dv");
 
+function pintarColoresDe(m) {
+  const colores = COLORES_ANTIGUOS.includes(m.color) ? [...COLORES, m.color] : COLORES;
+  pintarColores("dlg", [["", "Sin subrayar"], ...colores.map((c) => [c, mayus(c)])], m.color || "");
+}
+
 function abrirVersiculo(libro, capitulo, versiculo) {
   abierto = { libro, capitulo, versiculo };
   const m = marcaAbierta();
@@ -534,8 +540,7 @@ function abrirVersiculo(libro, capitulo, versiculo) {
   $("dlg-titulo").setAttribute("aria-label", referenciaHablada(libro, capitulo, versiculo));
   $("dlg-texto").textContent = biblia.libros[libro - 1][capitulo - 1][versiculo - 1] || "Este versículo no está en esta versión.";
 
-  const colores = COLORES_ANTIGUOS.includes(m.color) ? [...COLORES, m.color] : COLORES;
-  pintarColores("dlg", [["", "Sin subrayar"], ...colores.map((c) => [c, mayus(c)])], m.color || "");
+  pintarColoresDe(m);
 
   $("dlg-nota").value = m.nota || "";
   $("dlg-nueva").value = "";
@@ -1483,7 +1488,139 @@ $("btn-dic-volver").addEventListener("click", () => {
 $("btn-dic-anadir").addEventListener("click", () => $("archivo-version").click());
 
 // ---------------------------------------------------------------------
-// 7. ARRANQUE
+// 7. SINCRONIZAR CON OTROS DISPOSITIVOS
+// El trabajo lo hace sincro.js. Aquí se enseña lo que llega, sin mover el
+// foco ni decir nada: VoiceOver no debe enterarse mientras se lee.
+// ---------------------------------------------------------------------
+
+// Pone al día un versículo sin cambiarlo por otro nuevo, para que
+// VoiceOver no pierda el sitio si está en él
+function refrescarVersiculo(v) {
+  const el = $("v-" + v);
+  if (!el) return;
+  const molde = document.createElement("ol");
+  molde.innerHTML = htmlVersiculo(v, biblia.libros[pos.libro - 1][pos.capitulo - 1][v - 1]);
+  const nuevo = molde.querySelector(".vers");
+  el.closest("li").className = nuevo.closest("li").className;
+  el.toggleAttribute("data-marcado", nuevo.hasAttribute("data-marcado"));
+  el.innerHTML = nuevo.innerHTML;
+  nombrarVersiculo(el);
+}
+
+// Las listas de Notas, Subrayados y Etiquetas se rehacen enteras. Si el
+// foco está en uno de sus botones, se espera a que salga.
+let vistaPorPintar = false;
+function refrescarVista() {
+  vistaPorPintar = false;
+  if (!["notas", "subrayados", "etiquetas"].includes(vistaActual)) return;
+  const foco = document.activeElement;
+  if (foco.id !== "buscar-etiqueta" && foco.matches("button, input, select") &&
+      $("vista-" + vistaActual).contains(foco)) vistaPorPintar = true;
+  else pintarVista(vistaActual);
+}
+$("principal").addEventListener("focusout", () => setTimeout(() => { if (vistaPorPintar) refrescarVista(); }));
+
+// Han llegado marcas del otro dispositivo; `claves` son los versículos
+// que cambian ("43.3.16")
+function recibirMarcas(nuevas, claves) {
+  const antes = marcas;
+  marcas = nuevas;
+  almacen.guardar("marcas", marcas);
+  if (!biblia) return;
+  for (const clave of claves) {
+    const [l, c, v] = clave.split(".").map(Number);
+    if (l === pos.libro && c === pos.capitulo) refrescarVersiculo(v);
+  }
+  if (abierto) {
+    const clave = claveVersiculo(abierto.libro, abierto.capitulo, abierto.versiculo);
+    if (claves.includes(clave)) refrescarOpciones(antes[clave] || {}, marcaAbierta());
+  }
+  if (!opcionesVarios.hidden) pintarEtiquetasVarios();
+  refrescarVista();
+}
+
+// Las opciones de un versículo están abiertas y ha cambiado su marca
+function refrescarOpciones(antes, m) {
+  const campo = $("dlg-nota");
+  if ((antes.nota || "") !== m.nota) {
+    const cursor = campo.selectionStart;
+    campo.value = m.nota;
+    if (document.activeElement === campo) campo.setSelectionRange(cursor, cursor);
+  }
+  if ((antes.color || "") !== m.color) {
+    if ($("dlg-colores").querySelector(`[data-color="${m.color}"]`)) elegirColor("dlg", m.color);
+    else pintarColoresDe(m);
+  }
+  if ((antes.etiquetas || []).join("\n") !== m.etiquetas.join("\n")) pintarEtiquetas();
+}
+
+// Con la app abierta en dos pestañas, lo que se marca en una llega a la otra
+addEventListener("storage", (e) => {
+  if (e.key !== "biblia.marcas" || !e.newValue) return;
+  const nuevas = JSON.parse(e.newValue);
+  const claves = [...new Set([...Object.keys(marcas), ...Object.keys(nuevas)])]
+    .filter((k) => JSON.stringify(marcas[k]) !== JSON.stringify(nuevas[k]));
+  recibirMarcas(nuevas, claves);
+});
+
+// --- En Ajustes: entrar, salir y cómo va ---
+function pintarSincro() {
+  if (!Sincro.disponible()) return;
+  const sesion = Sincro.sesion();
+  const { tipo, cuando } = Sincro.estado();
+  $("caja-sincro").hidden = false;
+  $("form-entrar").hidden = !!sesion;
+  $("sincro-dentro").hidden = !sesion;
+  $("sincro-estado").textContent = tipo === "caducada"
+    ? "Hay que volver a entrar para seguir sincronizando. Tus marcas siguen en este dispositivo."
+    : !sesion
+      ? "Entra con la misma cuenta en el Mac y en el iPhone. Las marcas que ya tienes en cada uno se juntan."
+      : tipo === "pendiente"
+        ? "Sin conexión con la nube. Tus cambios están guardados aquí y se enviarán solos."
+        : cuando
+          ? `Sincronizado a las ${cuando.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })}. Cuenta: ${sesion.correo}`
+          : "Sincronizando…";
+}
+
+$("form-entrar").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const correo = $("sincro-correo").value.trim();
+  const contrasena = $("sincro-contrasena").value;
+  if (!correo || !contrasena) {
+    avisar("Escribe el correo y la contraseña");
+    $(correo ? "sincro-contrasena" : "sincro-correo").focus();
+    return;
+  }
+  $("btn-entrar").disabled = true;
+  avisar("Entrando");
+  try {
+    const bien = await Sincro.entrar(correo, contrasena);
+    $("sincro-contrasena").value = "";
+    $("sincro-dentro").hidden = false;
+    $("titulo-sincro").focus();
+    pintarSincro();
+    avisar(bien ? "Sincronizado" : $("sincro-estado").textContent);
+  } catch (err) {
+    avisar(/INVALID|NOT_FOUND|MISSING/.test(err.message) ? "El correo o la contraseña no son correctos"
+      : /TOO_MANY/.test(err.message) ? "Demasiados intentos. Espera unos minutos."
+      : "No se pudo entrar. Comprueba la conexión.");
+  } finally { $("btn-entrar").disabled = false; }
+});
+
+$("btn-sincronizar").addEventListener("click", async () => {
+  avisar("Sincronizando");
+  avisar(await Sincro.sincronizar() ? "Sincronizado" : $("sincro-estado").textContent);
+});
+
+$("btn-salir").addEventListener("click", () => {
+  Sincro.salir();
+  $("titulo-sincro").focus();
+  pintarSincro();
+  avisar("Has salido. Tus marcas siguen en este dispositivo.");
+});
+
+// ---------------------------------------------------------------------
+// 8. ARRANQUE
 // ---------------------------------------------------------------------
 async function arrancar() {
   aplicarLetra();
@@ -1494,6 +1631,8 @@ async function arrancar() {
     return;
   }
   vistaDesdeDireccion();
+  pintarSincro();
+  Sincro.iniciar({ recibir: recibirMarcas, estado: pintarSincro });
 }
 arrancar();
 }

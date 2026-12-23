@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "usuarios": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.child('rev').isNumber() && newData.child('rev').val() === (data.child('rev').exists() ? data.child('rev').val() + 1 : 1)"
+      }
+    }
+  }
+}
