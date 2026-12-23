@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilos.css?v=16">
+<link rel="stylesheet" href="estilos.css?v=17">
 </head>
 <body>
 <!--
@@ -208,11 +208,35 @@
   <!-- ======== VISTA: ETIQUETAS ======== -->
   <section id="vista-etiquetas" class="vista" aria-labelledby="titulo-etiquetas" hidden>
     <h2 id="titulo-etiquetas" tabindex="-1">Etiquetas</h2>
-    <p id="resumen-etiquetas" class="ayuda"></p>
+    <div id="caja-buscar-etiqueta" class="filtro">
+      <label for="buscar-etiqueta" aria-hidden="true">Buscar etiqueta</label>
+      <input id="buscar-etiqueta" type="text" aria-label="Buscar etiqueta, campo de texto" autocomplete="off" autocapitalize="off" enterkeyhint="search">
+    </div>
+    <p id="resumen-etiquetas" class="ayuda" tabindex="-1"></p>
     <ul id="lista-etiquetas" class="lista-etiquetas"></ul>
     <div id="caja-etiqueta" hidden>
       <h3 id="titulo-etiqueta" tabindex="-1"></h3>
-      <button type="button" id="btn-todas-etiquetas">Ver todas las etiquetas</button>
+      <div class="fila" id="etq-acciones">
+        <button type="button" id="btn-todas-etiquetas">Ver todas las etiquetas</button>
+        <button type="button" id="etq-cambiar">Cambiar nombre</button>
+        <button type="button" id="etq-borrar">Borrar etiqueta</button>
+      </div>
+      <form id="etq-form" class="panel-etiqueta" hidden>
+        <label for="etq-nombre" aria-hidden="true">Nuevo nombre</label>
+        <input id="etq-nombre" type="text" aria-label="Nuevo nombre, campo de texto" autocomplete="off" enterkeyhint="done">
+        <div class="fila acciones">
+          <button type="submit" class="principal">Guardar</button>
+          <button type="button" id="etq-cancelar">Cancelar</button>
+        </div>
+      </form>
+      <!-- Pregunta antes de borrar o de juntar dos etiquetas -->
+      <div id="etq-confirmar" class="panel-etiqueta" hidden>
+        <p id="etq-pregunta" tabindex="-1"></p>
+        <div class="fila acciones">
+          <button type="button" id="etq-si" class="principal"></button>
+          <button type="button" id="etq-no">Cancelar</button>
+        </div>
+      </div>
       <ul id="lista-etiqueta" class="lista-marcas"></ul>
     </div>
   </section>
@@ -266,8 +290,8 @@
      ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
-<script src="libros.js?v=16"></script>
-<script src="modulos.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="libros.js?v=17"></script>
+<script src="modulos.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

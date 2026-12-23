@@ -928,6 +928,11 @@ const VISTAS = ["leer", "notas", "subrayados", "etiquetas", "diccionario", "ajus
 let vistaActual = "leer";
 
 function mostrarVista(cual, enfocar = true) {
+  // Al volver a Etiquetas se ven todas, sin una búsqueda antigua
+  if (cual === "etiquetas" && vistaActual !== cual) {
+    $("buscar-etiqueta").value = "";
+    cerrarPanelesEtiqueta();
+  }
   vistaActual = cual;
   for (const v of VISTAS) {
     $("vista-" + v).hidden = v !== cual;
@@ -1038,14 +1043,27 @@ $("sel-color").addEventListener("change", pintarSubrayados);
 // --- Etiquetas ---
 let etiquetaAbierta = null;
 
+// Para buscar igual con o sin acentos y mayúsculas
+const sinAcentos = (s) => s.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+const resultadoBusqueda = (n) => n ? plural(n, "Una etiqueta encontrada", "etiquetas encontradas") : "Ninguna etiqueta encontrada";
+
 function pintarEtiquetasVista() {
   const cuenta = todasLasEtiquetas();
-  const nombres = nombresEtiquetas();
-  if (etiquetaAbierta && !cuenta[etiquetaAbierta]) etiquetaAbierta = null;
+  const todas = nombresEtiquetas();
+  if (etiquetaAbierta && !cuenta[etiquetaAbierta]) {
+    etiquetaAbierta = null;
+    cerrarPanelesEtiqueta();
+  }
+  const buscado = sinAcentos($("buscar-etiqueta").value);
+  const nombres = todas.filter((t) => sinAcentos(t).includes(buscado));
 
-  $("resumen-etiquetas").textContent = nombres.length
-    ? (etiquetaAbierta ? "" : plural(nombres.length, "una etiqueta", "etiquetas") + ". Toca una para ver sus versículos.")
-    : "Todavía no tienes etiquetas. En Leer, toca un versículo y añade una etiqueta.";
+  $("caja-buscar-etiqueta").hidden = !todas.length || !!etiquetaAbierta;
+  $("resumen-etiquetas").hidden = !!etiquetaAbierta;
+  $("resumen-etiquetas").textContent = !todas.length
+    ? "Todavía no tienes etiquetas. En Leer, toca un versículo y añade una etiqueta."
+    : buscado
+      ? resultadoBusqueda(nombres.length)
+      : plural(nombres.length, "Una etiqueta", "etiquetas") + ". Toca una para ver sus versículos, cambiarle el nombre o borrarla.";
   $("lista-etiquetas").hidden = !!etiquetaAbierta;
   $("lista-etiquetas").innerHTML = nombres.map((t) =>
     `<li><button type="button" data-etq="${esc(t)}">${esc(t)}<span class="solo-lector">,</span> <span class="cuenta">${plural(cuenta[t], "un versículo", "versículos")}</span></button></li>`).join("");
@@ -1061,12 +1079,133 @@ $("lista-etiquetas").addEventListener("click", (e) => {
   const t = e.target.closest("[data-etq]")?.dataset.etq;
   if (!t) return;
   etiquetaAbierta = t;
+  cerrarPanelesEtiqueta();
   pintarEtiquetasVista();
   $("titulo-etiqueta").focus();
+});
+
+// La lista se filtra mientras se escribe. El resultado se dice al hacer
+// una pausa, para no hablar encima de cada letra.
+let esperaBusqueda = 0;
+$("buscar-etiqueta").addEventListener("input", (e) => {
+  pintarEtiquetasVista();
+  clearTimeout(esperaBusqueda);
+  if (!e.target.value.trim()) return;
+  esperaBusqueda = setTimeout(() => {
+    if (document.activeElement === $("buscar-etiqueta")) avisar($("resumen-etiquetas").textContent);
+  }, 800);
+});
+// Intro lleva al resultado, justo antes de la lista
+$("buscar-etiqueta").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  clearTimeout(esperaBusqueda);
+  $("resumen-etiquetas").focus();
+});
+
+// --- Cambiar el nombre de una etiqueta o borrarla ---
+// Se abren debajo de los botones, en la misma página. En todos los casos
+// primero se mueve el foco y después se oculta lo anterior, para que
+// VoiceOver no se pierda.
+let alConfirmar = null;    // qué hacer si se dice que sí
+let volverA = null;        // dónde dejar el foco si se cancela
+
+function cerrarPanelesEtiqueta() {
+  $("etq-acciones").hidden = false;
+  $("etq-form").hidden = true;
+  $("etq-confirmar").hidden = true;
+}
+
+function preguntar(pregunta, boton, accion, origen) {
+  $("etq-pregunta").textContent = pregunta;
+  $("etq-si").textContent = boton;
+  alConfirmar = accion;
+  volverA = origen;
+  $("etq-confirmar").hidden = false;
+  $("etq-pregunta").focus();
+  $("etq-acciones").hidden = true;
+  $("etq-form").hidden = true;
+}
+
+// Cambia una etiqueta por otra en todos los versículos; sin nombre nuevo,
+// la quita. Si un versículo se queda sin nada, se borra su marca.
+function reemplazarEtiqueta(vieja, nueva) {
+  const cambiar = (lista) => [...new Set(lista.flatMap((t) => (t !== vieja ? [t] : nueva ? [nueva] : [])))];
+  for (const [clave, m] of Object.entries(marcas)) {
+    if (!m.etiquetas?.includes(vieja)) continue;
+    const etiquetas = cambiar(m.etiquetas);
+    if (!m.color && !m.nota && !etiquetas.length) delete marcas[clave];
+    else marcas[clave] = { ...m, etiquetas, fecha: Date.now() };
+    const [l, c, v] = clave.split(".").map(Number);
+    if (l === pos.libro && c === pos.capitulo) repintarVersiculo(v);
+  }
+  guardarMarcas();
+  // Si en Leer se dejaron abiertas las opciones, también se ponen al día
+  etiquetasNuevas = cambiar(etiquetasNuevas);
+  if (!opcionesUno.hidden) pintarEtiquetas();
+  if (!opcionesVarios.hidden) pintarEtiquetasVarios();
+}
+
+function renombrarEtiqueta(nueva, aviso) {
+  reemplazarEtiqueta(etiquetaAbierta, nueva);
+  etiquetaAbierta = nueva;
+  pintarEtiquetasVista();
+  $("titulo-etiqueta").focus();
+  cerrarPanelesEtiqueta();
+  avisar(aviso);
+}
+
+$("etq-cambiar").addEventListener("click", () => {
+  $("etq-nombre").value = etiquetaAbierta;
+  $("etq-form").hidden = false;
+  $("etq-nombre").focus();
+  $("etq-nombre").select();
+  $("etq-acciones").hidden = true;
+});
+$("etq-cancelar").addEventListener("click", () => {
+  $("etq-acciones").hidden = false;
+  $("etq-cambiar").focus();
+  $("etq-form").hidden = true;
+});
+$("etq-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nueva = $("etq-nombre").value.trim().toLowerCase();
+  if (!nueva) {
+    $("etq-nombre").focus();
+    avisar("Escribe un nombre");
+  } else if (nueva === etiquetaAbierta) {
+    $("etq-cancelar").click();
+  } else if (todasLasEtiquetas()[nueva]) {
+    preguntar(`Ya tienes la etiqueta ${nueva}. ¿Quieres juntar las dos en una?`, "Juntar",
+      () => renombrarEtiqueta(nueva, "Etiquetas juntadas"), "etq-nombre");
+  } else {
+    renombrarEtiqueta(nueva, "Nombre cambiado");
+  }
+});
+
+$("etq-borrar").addEventListener("click", () => {
+  const t = etiquetaAbierta;
+  const n = todasLasEtiquetas()[t];
+  preguntar(`¿Borrar la etiqueta ${t}? Se quitará de ${plural(n, "un versículo", "versículos")}. Los subrayados y las notas se conservan.`,
+    "Borrar", () => {
+      reemplazarEtiqueta(t, null);
+      etiquetaAbierta = null;
+      pintarEtiquetasVista();
+      $("titulo-etiquetas").focus();
+      cerrarPanelesEtiqueta();
+      avisar(`${t} borrada`);
+    }, "etq-borrar");
+});
+$("etq-si").addEventListener("click", () => alConfirmar());
+$("etq-no").addEventListener("click", () => {
+  $(volverA === "etq-nombre" ? "etq-form" : "etq-acciones").hidden = false;
+  $(volverA).focus();
+  $("etq-confirmar").hidden = true;
 });
 $("btn-todas-etiquetas").addEventListener("click", () => {
   const antes = etiquetaAbierta;
   etiquetaAbierta = null;
+  cerrarPanelesEtiqueta();
   pintarEtiquetasVista();
   ($("lista-etiquetas").querySelector(`[data-etq="${CSS.escape(antes)}"]`) || $("titulo-etiquetas")).focus();
 });
