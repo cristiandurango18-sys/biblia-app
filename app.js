@@ -131,6 +131,10 @@ function describirMarca(m) {
 const versalitas = (html) => html.replace(/(^|[^\p{L}])(\p{Lu})(\p{Lu}{2,})(?=[^\p{L}]|$)/gu,
   (_, antes, primera, resto) => `${antes}<span class="vs">${primera}${resto.toLowerCase()}</span>`);
 
+// ¿iPhone o iPad? (el iPad moderno dice ser un Mac, pero tiene pantalla táctil)
+const tactil = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 function htmlVersiculo(v, texto) {
   if (texto == null) return "";   // versículo que esta versión no incluye
   const m = marcas[claveVersiculo(pos.libro, pos.capitulo, v)];
@@ -145,11 +149,18 @@ function htmlVersiculo(v, texto) {
   const alPrincipio = ajustes.avisoPosicion !== "final";
   const elegido = seleccion.has(v);
   const clases = [detalles && m?.color ? "c-" + m.color : "", elegido ? "elegido" : ""].join(" ").trim();
-  // El versículo es texto, no un botón: así VoiceOver no repite "botón"
-  // en cada uno. Tocarlo dos veces lo selecciona igualmente.
-  return `<li class="${clases}">
-    <div tabindex="0" class="vers" data-v="${v}" id="v-${v}"${desc ? ' data-marcado=""' : ""}>
-      <span class="solo-lector sel-aviso">${elegido ? "Seleccionado. " : ""}</span>${alPrincipio ? aviso : ""}<span class="num">${v}</span>
+  // En iPhone/iPad el versículo es una "opción" de una lista que se puede
+  // seleccionar: VoiceOver lo activa directamente al tocar dos veces y dice
+  // "seleccionado" él solo (y nada en los que no lo están).
+  // En el Mac es texto que se puede enfocar: así VoiceOver lo lee como
+  // texto normal al leer seguido.
+  const rol = tactil
+    ? `role="option" aria-selected="${elegido}" tabindex="-1"`
+    : `tabindex="0"`;
+  const prefijo = !tactil && elegido ? "Seleccionado. " : "";
+  return `<li class="${clases}"${tactil ? ' role="presentation"' : ""}>
+    <div ${rol} class="vers" data-v="${v}" id="v-${v}"${desc ? ' data-marcado=""' : ""}>
+      <span class="solo-lector sel-aviso">${prefijo}</span>${alPrincipio ? aviso : ""}<span class="num">${v}</span>
       <span class="txt">${versalitas(esc(texto))}</span>${
         visibles.length ? `<span class="marca-nota" aria-hidden="true">· ${esc(visibles.join(" · "))}</span>` : ""
       }${alPrincipio ? "" : " " + aviso}
@@ -210,6 +221,11 @@ function mostrarCapitulo({ enfocar = true, versiculo = null } = {}) {
   // VoiceOver leerá "Primera de Corintios, capítulo 13" en vez de "1 Corintios 13"
   h2.setAttribute("aria-label", referenciaHablada(pos.libro, pos.capitulo));
   $("versiculos").innerHTML = versos.map((t, i) => htmlVersiculo(i + 1, t)).join("");
+  if (tactil) {
+    $("versiculos").setAttribute("role", "listbox");
+    $("versiculos").setAttribute("aria-multiselectable", "true");
+    $("versiculos").setAttribute("aria-label", "Versículos");
+  }
 
   $("sel-libro").value = pos.libro;
   rellenarCapitulos();
@@ -573,15 +589,21 @@ function pintarSeleccionado(v) {
   if (!el) return;
   const activo = seleccion.has(v);
   el.closest("li").classList.toggle("elegido", activo);
-  el.querySelector(".sel-aviso").textContent = activo ? "Seleccionado. " : "";
+  if (tactil) el.setAttribute("aria-selected", activo);
+  else el.querySelector(".sel-aviso").textContent = activo ? "Seleccionado. " : "";
 }
 
 function alternarVersiculo(el) {
   const v = +el.dataset.v;
+  const primero = seleccion.size === 0;
   if (seleccion.has(v)) seleccion.delete(v); else seleccion.add(v);
   pintarSeleccionado(v);
   actualizarBarra();
-  avisar(seleccion.has(v) ? "Seleccionado" : "No seleccionado");
+  // El foco se queda en el versículo, para seguir seleccionando
+  el.focus({ preventScroll: true });
+  if (!seleccion.has(v)) avisar("No seleccionado");
+  else if (primero) avisar("Seleccionado. Opciones, al final del capítulo");
+  else avisar("Seleccionado");
 }
 
 function seleccionarRango(a, b) {

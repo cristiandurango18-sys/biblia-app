@@ -63,7 +63,7 @@
 }
 
 * { box-sizing: border-box; min-width: 0; }
-html { height: 100%; scroll-padding-top: 24px; }
+html { height: 100%; scroll-padding-top: 24px; scroll-padding-bottom: calc(var(--alto-pestanas, 62px) + 90px); }
 body {
   margin: 0;
   background: var(--fondo);
