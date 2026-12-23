@@ -98,7 +98,7 @@ button {
   border: 1px solid var(--linea); background: var(--panel); cursor: pointer;
 }
 button.principal { background: var(--vino); color: #fff; border-color: var(--vino); }
-select, input[type=text], textarea {
+select, input[type=text], input[type=email], input[type=password], textarea {
   width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px;
   border: 1px solid var(--linea); background: var(--fondo);
 }
@@ -288,6 +288,8 @@ body.con-seleccion { padding-bottom: calc(var(--alto-pestanas) + 110px); }
 
 /* Versiones */
 .vs { font-variant: small-caps; }
+#caja-sincro .fila, #btn-entrar { margin-top: 12px; }
+#form-entrar label { margin-top: 12px; }
 .lista-versiones { list-style: none; padding: 0; margin: 0 0 12px; }
 .lista-versiones li { display: flex; justify-content: space-between; align-items: center; gap: 10px;
   border-top: 1px solid var(--linea); padding: 6px 0; }

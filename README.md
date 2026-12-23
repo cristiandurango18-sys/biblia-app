@@ -15,6 +15,8 @@ Lector de la Biblia pensado para usarse con **VoiceOver** en iPhone y Mac.
 | `libros.js` | Los 66 libros y cómo se entienden los pasajes escritos |
 | `app.js` | Todo lo que la app hace |
 | `modulos.js` | Añadir versiones desde módulos de e-Sword (.bbli, .bblx) |
+| `sincro.js` | Sincronizar las marcas entre dispositivos, con Firebase |
+| `firebase/reglas.json` | Quién puede leer y escribir en la base de datos de Firebase |
 | `lib/` | [sql.js](https://github.com/sql-js/sql.js) 1.13.0 (licencia MIT), para leer los módulos |
 | `datos/rv1909.json` | Texto de la Reina-Valera 1909 (dominio público) |
 
