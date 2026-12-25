@@ -92,35 +92,93 @@ function normalizar(texto) {
     .replace(/ñ/g, "n");
 }
 
+// Números dichos con palabras, porque al dictar no siempre salen en cifras
+const NUMEROS = Object.fromEntries([
+  "cero",
+  "uno primero primera", "dos segundo segunda", "tres tercero tercera",
+  "cuatro cuarto", "cinco quinto", "seis sexto", "siete septimo",
+  "ocho octavo", "nueve noveno", "diez decimo",
+  "once", "doce", "trece", "catorce", "quince", "dieciseis", "diecisiete",
+  "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidos",
+  "veintitres", "veinticuatro", "veinticinco", "veintiseis",
+  "veintisiete", "veintiocho", "veintinueve",
+].flatMap((palabras, n) => palabras.split(" ").map((p) => [p, n])));
+["treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa", "cien"]
+  .forEach((p, i) => { NUMEROS[p] = 30 + i * 10; });
+NUMEROS.ciento = 100;
+
+const esCifra = (p) => /^\d+$/.test(p || "");
+
+// ["juan", "treinta", "y", "uno"] -> ["juan", "31"]
+// Solo se juntan los números que se dicen juntos: "treinta y uno" es 31 y
+// "ciento cinco" es 105, pero "tres dieciséis" son dos números, 3 y 16.
+function palabrasACifras(palabras) {
+  const res = [];
+  for (let i = 0; i < palabras.length; i++) {
+    if (!Object.hasOwn(NUMEROS, palabras[i])) { res.push(palabras[i]); continue; }
+    let n = NUMEROS[palabras[i]];
+    if (palabras[i] === "ciento" && NUMEROS[palabras[i + 1]] < 100) n += NUMEROS[palabras[++i]];
+    const unidad = NUMEROS[palabras[i + 2]];
+    if (n % 100 >= 10 && n % 10 === 0 && palabras[i + 1] === "y" && unidad >= 1 && unidad <= 9) {
+      n += unidad;
+      i += 2;
+    }
+    res.push(String(n));
+  }
+  return res;
+}
+
+// Palabras que acompañan al nombre del libro sin formar parte de él:
+// "Evangelio según San Juan", "primera carta a los Corintios"
+const RELLENO = new Set(("san santo libro carta epistola evangelio segun apostol pablo " +
+  "de del la el los las a").split(" "));
+const RELLENO_NUMEROS = new Set("capitulo capitulos cap versiculo versiculos vers vs v del de el".split(" "));
+
 // Convierte lo que escribe o dicta la persona en un pasaje.
 // Entiende cosas como:
 //   "Juan 3:16", "jn 3 16", "1 Co 13", "primera de corintios 13 4",
-//   "Salmo 23", "Génesis capítulo 1 versículo 3"
-// Devuelve { libro, capitulo, versiculo } o null si no lo entiende.
+//   "Salmo 23", "Génesis capítulo 1 versículo 3", "San Juan 3:16",
+//   "1 de Corintios 13", "Juan tres dieciséis"
+// Devuelve { libro, capitulo, versiculo, hasta } o null si no lo entiende.
 function interpretarPasaje(texto) {
-  let t = " " + normalizar(texto) + " ";
-  // Ordinales dichos con palabras -> números
-  t = t
-    .replace(/\s(primera|primero|1ra|1ro|1a|1o|i)\s+(de\s+)?/g, " 1")
-    .replace(/\s(segunda|segundo|2da|2do|2a|2o|ii)\s+(de\s+)?/g, " 2")
-    .replace(/\s(tercera|tercero|3ra|3ro|3a|3o|iii)\s+(de\s+)?/g, " 3")
-    .replace(/\b(capitulos?|cap|versiculos?|vers|vs|v|del)\b\.?/g, " ")
-    // Rangos: "16-18", "16 al 18", "16 hasta 18" -> "16 h 18"
-    .replace(/(\d)\s*(?:-|–|—|\bal\b|\bhasta\b|\ba\b)\s*(?=\d)/g, "$1 h ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+  let palabras = normalizar(texto)
+    // "1ª", "1ra", "I" al principio -> "1"
+    .replace(/^\s*(1ra|1ro|1era|1er|1a|1o|i)\b/, "1 ")
+    .replace(/^\s*(2da|2do|2a|2o|ii)\b/, "2 ")
+    .replace(/^\s*(3ra|3ro|3era|3er|3a|3o|iii)\b/, "3 ")
+    .replace(/(\d)\s*[-–—]\s*(?=\d)/g, "$1 hasta ")
+    .match(/\d+|[a-z]+/g) || [];
+  palabras = palabrasACifras(palabras);
 
-  // "1corintios 13 4" -> nombre del libro + números
-  const m = t.match(/^([123]?\s?[a-z][a-z ]*?)\s*(\d+)?(?:\s+(\d+))?(?:\s+h\s+(\d+))?$/);
-  if (!m) return null;
-  const clave = m[1].replace(/\s/g, "");
-  const libro = buscarLibro(clave);
+  // El número del libro: "1 Corintios", "primera carta a los Corintios"
+  let numero = "";
+  const primera = palabras.findIndex((p) => !RELLENO.has(p));
+  if (/^[123]$/.test(palabras[primera])) {
+    numero = palabras[primera];
+    palabras = palabras.slice(primera + 1);
+  }
+
+  // El nombre llega hasta la primera cifra; lo demás es capítulo y versículos
+  const corte = palabras.findIndex(esCifra);
+  const nombre = (corte < 0 ? palabras : palabras.slice(0, corte))
+    .filter((p) => !/^(capitulos?|cap|versiculos?|vers|vs|v)$/.test(p));
+  const resto = (corte < 0 ? [] : palabras.slice(corte))
+    .filter((p) => !RELLENO_NUMEROS.has(p))
+    .map((p) => (/^(al|a|hasta)$/.test(p) ? "h" : p))
+    .join(" ");
+  const m = resto.match(/^(?:(\d+)(?: (\d+))?(?: h (\d+))?)?$/);
+  if (!nombre.length || !m) return null;
+
+  // Primero el nombre tal cual ("Hechos de los Apóstoles") y luego sin relleno
+  const sinRelleno = nombre.filter((p) => !RELLENO.has(p));
+  const libro = buscarLibro(numero + nombre.join("")) ||
+    (sinRelleno.length ? buscarLibro(numero + sinRelleno.join("")) : null);
   if (!libro) return null;
   return {
     libro: libro.num,
-    capitulo: m[2] ? parseInt(m[2], 10) : 1,
-    versiculo: m[3] ? parseInt(m[3], 10) : null,
-    hasta: m[3] && m[4] ? parseInt(m[4], 10) : null,
+    capitulo: m[1] ? parseInt(m[1], 10) : 1,
+    versiculo: m[2] ? parseInt(m[2], 10) : null,
+    hasta: m[2] && m[3] ? parseInt(m[3], 10) : null,
   };
 }
 

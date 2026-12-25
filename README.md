@@ -2,7 +2,7 @@
 
 Lector de la Biblia pensado para usarse con **VoiceOver** en iPhone y Mac.
 
-- Ir a cualquier pasaje escribiendo o dictando ("Juan 3:16", "primera de Corintios 13").
+- Ir a cualquier pasaje escribiendo o dictando ("Juan 3:16", "primera de Corintios 13", "San Juan tres dieciséis").
 - Subrayados, notas y etiquetas por versículo.
 - Sección "Mis marcas" con filtros.
 
@@ -28,3 +28,6 @@ cargan desde un archivo en el propio dispositivo (Ajustes → Añadir versión
 desde un archivo) y se guardan solo ahí, en IndexedDB.
 
 Texto de la RV1909 obtenido de [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases).
+En esa copia, 12 capítulos dejaban versículos vacíos al final porque su texto
+estaba en el versículo o el capítulo de al lado (Jonás 1:17 aparecía como 2:1).
+Aquí están repartidos con la numeración habitual, sin cambiar ninguna palabra.
