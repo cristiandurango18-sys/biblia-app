@@ -69,7 +69,7 @@ const referenciaHablada = (l, c, v) =>
 // ---------------------------------------------------------------------
 async function cargarBiblia() {
   const titulo = $("titulo-capitulo");
-  const resp = await fetch("datos/rv1909.json");
+  const resp = await fetch("datos/rv1909.json?v=20");
   if (!resp.ok) throw new Error("No se pudo descargar el texto");
   // Leemos poco a poco para enseñar cuánto lleva descargado
   const lector = resp.body.getReader();
