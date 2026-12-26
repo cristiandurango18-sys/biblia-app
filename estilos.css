@@ -140,6 +140,12 @@ body { padding-bottom: var(--alto-pestanas); }
 
 main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
 
+/* ---------- Versículo del día ---------- */
+.caja-dia { margin-bottom: 24px; padding: 16px; background: var(--panel); border-radius: 12px; }
+.caja-dia h2 { font-size: 16px; margin: 0 0 8px; }
+.dia-texto { font: 400 var(--letra)/1.6 Literata, Georgia, serif; margin: 0 0 6px; }
+.dia-referencia { color: var(--suave); margin: 0 0 14px; }
+
 /* ---------- Buscar / elegir ---------- */
 .ir { margin-bottom: 18px; }
 .elegir { margin-bottom: 24px; }

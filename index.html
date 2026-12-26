@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilos.css?v=20">
+<link rel="stylesheet" href="estilos.css?v=21">
 </head>
 <body>
 <!--
@@ -26,6 +26,14 @@
 <main id="principal">
   <!-- ======== VISTA: LEER ======== -->
   <section id="vista-leer" class="vista">
+    <!-- Versículo del día. Aparece cuando la Biblia ya está cargada. -->
+    <div id="caja-dia" class="caja-dia" hidden>
+      <h2>Versículo del día</h2>
+      <p id="dia-texto" class="dia-texto"></p>
+      <p id="dia-referencia" class="dia-referencia"></p>
+      <button type="button" id="btn-dia" class="principal">Ver el capítulo entero</button>
+    </div>
+
     <!-- Leer con o sin la información de las marcas -->
     <button type="button" id="btn-detalles" class="btn-detalles"></button>
 
@@ -311,9 +319,10 @@
      ("Nota guardada", "Juan 3 cargado"...). Es invisible en pantalla. -->
 <div id="avisos" class="solo-lector" aria-live="polite" role="status"></div>
 
-<script src="libros.js?v=20"></script>
-<script src="modulos.js?v=20"></script>
-<script src="sincro.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="libros.js?v=21"></script>
+<script src="versiculo-dia.js?v=21"></script>
+<script src="modulos.js?v=21"></script>
+<script src="sincro.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

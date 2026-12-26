@@ -69,7 +69,7 @@ const referenciaHablada = (l, c, v) =>
 // ---------------------------------------------------------------------
 async function cargarBiblia() {
   const titulo = $("titulo-capitulo");
-  const resp = await fetch("datos/rv1909.json?v=20");
+  const resp = await fetch("datos/rv1909.json?v=21");
   if (!resp.ok) throw new Error("No se pudo descargar el texto");
   // Leemos poco a poco para enseñar cuánto lleva descargado
   const lector = resp.body.getReader();
@@ -308,6 +308,42 @@ function pasarCapitulo(paso) {
   const destino = capituloVecino(paso);
   if (destino) irA(destino.libro, destino.capitulo);
 }
+
+// ---------------------------------------------------------------------
+// VERSÍCULO DEL DÍA
+// Sale arriba, en Leer, con el texto de la versión elegida. El botón abre
+// su capítulo desde el principio; abajo están el anterior y el siguiente.
+// ---------------------------------------------------------------------
+let delDia = null;         // { libro, capitulo, versiculo }
+
+// La RV1909 trae dentro del texto el título del salmo, con la primera
+// palabra en mayúsculas ("Salmo de David. JEHOVÁ es mi pastor"), y en el
+// 119 la letra hebrea ("Nun. Lámpara es á mis pies"). Aquí sobran.
+function sinTituloDeSalmo(texto, { libro, capitulo, versiculo }) {
+  if (biblia.id !== "rv1909" || libro !== 19) return texto;
+  if (capitulo === 119) return texto.replace(/^\p{L}+\. /u, "");
+  if (versiculo !== 1) return texto;
+  return texto.replace(/^.*?[.:] ([¡¿]?\p{Lu})(\p{Lu}+)(?!\p{L})/u,
+    (_, inicial, resto) => inicial + resto.toLowerCase());
+}
+
+function pintarVersiculoDelDia() {
+  delDia = versiculoDelDia(new Date());
+  const { libro, capitulo, versiculo } = delDia;
+  const texto = biblia.libros[libro - 1]?.[capitulo - 1]?.[versiculo - 1];
+  // Hay versiones sin todos los libros, por ejemplo solo el Nuevo Testamento
+  $("caja-dia").hidden = !texto;
+  if (!texto) return;
+  $("dia-texto").innerHTML = versalitas(esc(sinTituloDeSalmo(texto, delDia)));
+  $("dia-referencia").textContent = referenciaHablada(libro, capitulo, versiculo);
+}
+
+$("btn-dia").addEventListener("click", () => irA(delDia.libro, delDia.capitulo));
+
+// En el iPhone la app puede seguir abierta de un día para otro
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && biblia) pintarVersiculoDelDia();
+});
 
 // ---------------------------------------------------------------------
 // 4. IR A UN PASAJE ESCRITO O DICTADO
@@ -1273,6 +1309,7 @@ async function usarVersion(id, { enfocar = false } = {}) {
     pos = { libro: pos.libro, capitulo: Math.min(pos.capitulo, biblia.libros[pos.libro - 1].length) };
   }
   rellenarVersiones();
+  pintarVersiculoDelDia();
   seleccion = new Set();
   cerrarOpciones();
   mostrarCapitulo({ enfocar });
