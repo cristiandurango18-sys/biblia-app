@@ -3,6 +3,7 @@
 Lector de la Biblia pensado para usarse con **VoiceOver** en iPhone y Mac.
 
 - Ir a cualquier pasaje escribiendo o dictando ("Juan 3:16", "primera de Corintios 13", "San Juan tres dieciséis").
+- Versículo del día, con un botón para leer su capítulo entero.
 - Subrayados, notas y etiquetas por versículo.
 - Sección "Mis marcas" con filtros.
 
@@ -13,6 +14,7 @@ Lector de la Biblia pensado para usarse con **VoiceOver** en iPhone y Mac.
 | `index.html` | La estructura de la página |
 | `estilos.css` | El aspecto |
 | `libros.js` | Los 66 libros y cómo se entienden los pasajes escritos |
+| `versiculo-dia.js` | La lista de pasajes del versículo del día |
 | `app.js` | Todo lo que la app hace |
 | `modulos.js` | Añadir versiones desde módulos de e-Sword (.bbli, .bblx) |
 | `sincro.js` | Sincronizar las marcas entre dispositivos, con Firebase |
